@@ -1,0 +1,1373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EdgeLens Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Caveat:wght@500;600&display=swap">
+<style>
+/* Layout: notebook — a paper sidebar (brand, nav, week tally) beside one writing column; on phones the sidebar becomes a top bar. */
+:root{
+  --bg:#FBFBF8; --side:#F4F4EF; --panel:#FFFFFF; --sunk:#F3F3EE; --ink:#1B1D22; --muted:#5A5E68; --faint:#8A8E96; --line:#E3E3DC;
+  --accent:#1F3FD1; --accent-soft:#9AA7E6; --accent-pale:#C9CFE8; --win:#1E7F4F; --loss:#C2362B; --warn:#A35A00; --level:#7C4DCC; --tp:#0F7A6E;
+  --tint-win:#E8F3EC; --tint-loss:#FBEAE8; --tint-warn:#FBF0E0;
+  --up:#1E7F4F; --down:#C2362B; --grid:#ECECE6;
+  --serif:"Instrument Serif",Georgia,serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace; --hand:"Caveat","Segoe Print",cursive;
+  --display:var(--serif); color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#16171B; --side:#1B1C21; --panel:#1F2026; --sunk:#25262D; --ink:#ECEBE6; --muted:#A3A6AF; --faint:#7E828C; --line:#2F3038;
+  --accent:#8EA2FF; --accent-soft:#5A6BC4; --accent-pale:#3A4170; --win:#5BC48B; --loss:#F07A6E; --warn:#E3A452; --level:#B79BFF; --tp:#4FD1C0;
+  --tint-win:#1C2C23; --tint-loss:#33201F; --tint-warn:#33281A; --up:#5BC48B; --down:#F07A6E; --grid:#26272E; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#16171B; --side:#1B1C21; --panel:#1F2026; --sunk:#25262D; --ink:#ECEBE6; --muted:#A3A6AF; --faint:#7E828C; --line:#2F3038;
+  --accent:#8EA2FF; --accent-soft:#5A6BC4; --accent-pale:#3A4170; --win:#5BC48B; --loss:#F07A6E; --warn:#E3A452; --level:#B79BFF; --tp:#4FD1C0;
+  --tint-win:#1C2C23; --tint-loss:#33201F; --tint-warn:#33281A; --up:#5BC48B; --down:#F07A6E; --grid:#26272E; color-scheme:dark }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);display:flex;min-height:100vh}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+
+/* sidebar */
+.sidebar{width:228px;flex:none;background:var(--side);border-right:1px solid var(--line);padding:28px 22px;display:flex;flex-direction:column;gap:28px;position:sticky;top:0;height:100vh}
+.brand{font:400 30px/1 var(--serif);letter-spacing:-.01em}
+.brand em{color:var(--accent)}
+nav{display:flex;flex-direction:column;gap:2px}
+nav button{border:0;background:none;text-align:left;padding:8px 10px;border-radius:7px;color:var(--muted);font-size:14.5px;cursor:pointer}
+nav button:hover{color:var(--ink)}
+nav button[aria-current="page"]{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line)}
+.tally{margin-top:auto;font-size:13px;color:var(--muted);line-height:1.45}
+.tally .k{font:500 11px var(--mono);letter-spacing:.09em;color:var(--faint);text-transform:uppercase}
+.tally b{display:block;font:400 34px/1.1 var(--serif);color:var(--ink);font-weight:400}
+.app{flex:1;min-width:0;display:flex;flex-direction:column}
+main{flex:1;width:100%;max-width:1120px;margin:0 auto;padding-block:30px 60px;padding-left:max(28px,env(safe-area-inset-left,0px));padding-right:max(28px,env(safe-area-inset-right,0px))}
+
+/* type */
+h1{font:400 44px/1.05 var(--serif);margin:0;letter-spacing:-.01em;text-wrap:balance}
+h1 em{color:var(--accent)}
+h2{font:500 11.5px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--faint);margin:0 0 10px}
+.eyebrow{font:500 11.5px var(--mono);letter-spacing:.1em;color:var(--faint);text-transform:uppercase}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.pos{color:var(--win)} .neg{color:var(--loss)}
+.hand{font-family:var(--hand);font-size:21px;line-height:1.15;color:var(--accent)}
+.hand.neg{color:var(--loss)}
+
+.grid{display:grid;gap:22px}
+.grid > *{min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px}
+.btn{border:1px solid var(--line);background:var(--panel);padding:8px 14px;border-radius:999px;cursor:pointer;font-weight:600;font-size:14px;color:var(--ink)}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.danger{color:var(--loss)}
+.btn:focus-visible,nav button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.jcols{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:28px;align-items:start}
+.jaside{display:grid;gap:18px}
+@media (max-width:980px){.jcols{grid-template-columns:1fr}}
+/* journal hero */
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.hero h1{font-size:52px;margin-top:4px}
+.quick{display:flex;align-items:center;gap:12px;border-bottom:2px solid var(--ink);padding:4px 0 10px}
+.quick label{font-family:var(--hand);font-size:25px;color:var(--accent);white-space:nowrap}
+.quick input{flex:1;min-width:0;border:0;background:none;font:500 15px var(--mono);padding:4px 0;color:var(--ink)}
+.quick input:focus{outline:none}
+.quick .btn{padding:6px 14px}
+.quickhint{font-size:12.5px;color:var(--faint);margin:8px 0 0}
+.quickhint code{font-family:var(--mono);color:var(--muted)}
+
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.kpi{padding:4px 20px;border-left:1px solid var(--line)}
+.kpi:first-child{border-left:0;padding-left:0}
+.kpi .k{display:block;font-size:12.5px;color:var(--muted)}
+.kpi b{font:400 44px/1.05 var(--serif);font-variant-numeric:lining-nums}
+.kpi b small{font-size:24px;color:var(--faint)}
+
+/* habit card */
+.habit p.big{margin:0;font:400 26px/1.2 var(--serif)}
+.habit p.big em{color:var(--loss)}
+.habit p.sub{margin:10px 0 0;font-size:14px;color:var(--muted);line-height:1.5}
+.insights{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:14px;color:var(--muted)}
+.insights li{padding-top:8px;border-top:1px solid var(--line)}
+.insights li b{color:var(--ink)}
+
+/* failure bars */
+.fbars{display:flex;flex-direction:column;gap:10px;font-size:14px}
+.fbar{display:flex;align-items:center;gap:10px}
+.fbar .l{flex:1;min-width:0}
+.fbar .t{width:120px;height:8px;background:var(--sunk);border-radius:4px;flex:none}
+.fbar .t i{display:block;height:8px;border-radius:4px;background:var(--accent-soft)}
+.fbar:first-child .t i{background:var(--accent)}
+.fbar .p{font:500 12.5px var(--mono);width:36px;text-align:right}
+
+/* entries */
+.entries{display:flex;flex-direction:column}
+.entry{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:4px 16px;padding:14px 4px;border-top:1px solid var(--line);cursor:pointer;border-radius:6px}
+.entry:last-child{border-bottom:1px solid var(--line)}
+.entry:hover{background:var(--sunk)}
+.entry .d{font:500 12px var(--mono);color:var(--faint);padding-top:4px}
+.entry .ttl{font-weight:600}
+.entry .ttl span{font-weight:400;color:var(--muted)}
+.entry .r{font:400 26px/1 var(--serif);text-align:right}
+.entry .rt{grid-column:3;justify-self:end}
+.more{margin-top:10px}
+
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font:500 11px var(--mono);color:var(--faint);text-transform:uppercase;letter-spacing:.08em;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.num,th.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.tag{display:inline-block;font-size:12px;font-weight:500;padding:2px 9px;border-radius:999px;background:var(--sunk);border:1px solid var(--line);white-space:nowrap}
+.tag.loss{background:var(--tint-loss);border-color:color-mix(in srgb,var(--loss) 35%,transparent);color:var(--loss)}
+.tag.win{background:var(--tint-win);border-color:color-mix(in srgb,var(--win) 35%,transparent);color:var(--win)}
+.tag.warn{background:var(--tint-warn);border-color:color-mix(in srgb,var(--warn) 35%,transparent);color:var(--warn)}
+span.side{font:600 11px var(--mono);padding:2px 6px;border-radius:4px;letter-spacing:.04em}
+span.side.long{background:var(--tint-win);color:var(--win)} span.side.short{background:var(--tint-loss);color:var(--loss)}
+.ex{font:600 10.5px var(--mono);color:var(--warn);border:1px solid var(--warn);border-radius:4px;padding:0 4px;margin-left:6px}
+
+/* empty */
+.empty{padding:40px 0 10px}
+.empty h1{font-size:52px;margin-bottom:12px}
+.empty p{max-width:560px;margin:0 0 20px;color:var(--muted);font-size:16px}
+.empty .acts{display:flex;gap:10px;flex-wrap:wrap}
+
+/* open + needs-stop rows */
+.orow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.orow:first-of-type{border-top:0}
+.orow .meta{font:13px var(--mono);color:var(--muted)}
+.orow .acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.orow input{width:120px;border:0;border-bottom:1.5px solid var(--line);background:none;padding:6px 2px;font:500 14px var(--mono);color:var(--ink)}
+.orow input:focus{outline:none;border-bottom-color:var(--accent)}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--win);margin-right:6px;vertical-align:middle}
+@media (prefers-reduced-motion:no-preference){.live{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{opacity:.35}}}
+
+/* form */
+form .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+label.f{display:grid;gap:4px;font-size:12.5px;color:var(--muted);font-weight:500;min-width:0}
+label.f input,label.f select,label.f textarea{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%;min-width:0;font-size:14px;color:var(--ink)}
+label.f input.mono{font-family:var(--mono)}
+label.f textarea{font-family:var(--hand);font-size:21px;line-height:26px;color:var(--accent);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 25px,var(--line) 25px,var(--line) 26px);background-position:0 5px;background-attachment:local;padding-top:5px}
+label.f textarea::placeholder{color:var(--faint)}
+label.f.wide{grid-column:1/-1}
+label.f.tspan{grid-column:span 2}
+textarea{resize:vertical;min-height:84px}
+.formsec{display:grid;gap:12px;padding-block:18px;border-top:1px solid var(--line)}
+.formsec:first-of-type{border-top:0;padding-top:0}
+.formsec > h2{margin:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--panel);justify-self:start}
+.seg button{border:0;background:none;padding:8px 16px;cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed="true"][data-v="long"]{background:var(--win);color:#fff}
+.seg button[aria-pressed="true"][data-v="short"]{background:var(--loss);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500;cursor:pointer;color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.inrow{display:flex;gap:6px}
+.inrow input{flex:1;min-width:0;width:100%}
+.mini{border:1px solid var(--line);background:var(--sunk);border-radius:8px;padding:0 10px;font-size:12px;font-weight:600;cursor:pointer;color:var(--ink)}
+.shotprev{max-width:220px;border-radius:8px;border:1px solid var(--line);display:block;margin-top:6px}
+.status{font-size:14px;padding:10px 12px;border-radius:8px;background:var(--sunk)}
+.status.err{background:var(--tint-loss);color:var(--loss)}
+.formacts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+/* detail */
+.dhead{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:18px}
+.dhead h1{font-size:38px}
+.rbadge{font:400 30px/1 var(--serif);padding:4px 12px;border-radius:8px}
+.rbadge.pos{background:var(--tint-win)} .rbadge.neg{background:var(--tint-loss)}
+.spacer{flex:1}
+.chartbox{position:relative;width:100%;height:400px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.ctl .read{font:13px var(--mono);margin-left:auto;color:var(--muted)}
+.ctl select.btn{padding:7px 10px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.fact{padding:10px 14px 10px 0;border-top:1px solid var(--line);min-width:0}
+.fact span{display:block;font-size:12px;color:var(--muted)}
+.fact b{font:400 22px/1.2 var(--serif);font-variant-numeric:lining-nums;word-break:break-word}
+.why{display:grid;gap:10px}
+.whyitem{padding:12px 14px;border-radius:8px;background:var(--sunk);border:1px solid var(--line)}
+.whyitem.primary{border-color:color-mix(in srgb,var(--warn) 55%,transparent);background:var(--tint-warn)}
+.whyitem.good{border-color:color-mix(in srgb,var(--win) 55%,transparent);background:var(--tint-win)}
+.whyitem b{display:block;margin-bottom:2px;font:400 21px/1.2 var(--serif)}
+.whyitem p{margin:0;font-size:14px;color:var(--muted)}
+.note{white-space:pre-wrap;margin:0;font-family:var(--hand);font-size:22px;line-height:1.25;color:var(--accent)}
+.shot{max-width:100%;border-radius:8px;border:1px solid var(--line)}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-radius:8px;background:var(--tint-loss);margin-bottom:12px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:5px}
+
+/* import */
+.imp{display:grid;gap:22px}
+.imp .card p{margin:0 0 12px;color:var(--muted);font-size:14px}
+.imp .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.imp .row label.f{flex:1;min-width:200px}
+.prog{font-size:13.5px;margin-top:10px}
+
+/* toast */
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;display:flex;gap:12px;align-items:center;font-size:14px;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.toast button{background:none;border:1px solid currentColor;color:inherit;border-radius:6px;padding:3px 9px;cursor:pointer;font-weight:600}
+footer{font-size:12.5px;color:var(--faint);padding:0 28px 28px;max-width:1120px;margin:0 auto;width:100%}
+
+/* phones and narrow windows: sidebar becomes a top bar */
+@media (max-width:860px){
+  body{flex-direction:column}
+  .sidebar{position:sticky;top:0;z-index:10;width:auto;height:auto;flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px 18px;padding:12px max(16px,env(safe-area-inset-left,0px));padding-top:calc(12px + env(safe-area-inset-top,0px));border-right:0;border-bottom:1px solid var(--line)}
+  .brand{font-size:24px}.brand br{display:none}
+  nav{flex-direction:row;flex-wrap:wrap}
+  .tally{display:none}
+  main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 50px}
+  footer{padding:0 16px 24px}
+}
+@media (max-width:560px){
+  h1,.hero h1,.empty h1{font-size:36px}
+  .kpi{padding:8px 12px 8px 0;border-left:0;border-top:1px solid var(--line)}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .entry{grid-template-columns:52px minmax(0,1fr) auto;gap:2px 10px}
+  .orow{grid-template-columns:1fr}.orow .acts{justify-content:flex-start}.orow input{flex:1;width:auto;min-width:0}
+  label.f.tspan{grid-column:auto}
+  .chartbox{height:300px}.ctl .read{margin-left:0;width:100%}
+  .dhead h1{font-size:28px}
+}
+</style>
+
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand">EdgeLens<br> <em>Journal</em></div>
+  <nav aria-label="Views">
+    <button id="nav-journal" aria-current="page">This week</button>
+    <button id="nav-new">New entry</button>
+    <button id="nav-import">Import</button>
+  </nav>
+  <div class="tally" id="tally"></div>
+</aside>
+<div class="app">
+<main>
+  <!-- JOURNAL -->
+  <section id="v-journal" class="grid">
+    <div class="hero" id="j-hero">
+      <div><div class="eyebrow" id="h-week"></div><h1 id="h-title">Your trading journal.</h1></div>
+      <button class="btn primary" id="h-new" type="button">+ New entry</button>
+    </div>
+    <div>
+      <form class="quick" id="qf" autocomplete="off"><label for="q">Today I…</label><input id="q" placeholder="long btc 1h 59650 sl 59100" spellcheck="false"><button class="btn" type="submit">Open trade</button></form>
+      <p class="quickhint">Type <code>long btc 1h 59650 sl 59100</code> and press Enter. Add <code>tp 60500</code>, or <code>x 60200</code> if you've already exited. Trade Gate and Scalp Gate notes paste straight in.</p>
+    </div>
+    <div class="card" id="j-open" hidden><h2>Open trades</h2><div id="open-list"></div></div>
+    <div class="card" id="j-needstop" hidden><h2>Add your stop to analyze these</h2><p class="muted" style="margin:0 0 6px;font-size:14px">Imported trades need the stop you planned, so R and the failure reasons are correct.</p><div id="needstop-list"></div></div>
+    <div id="j-empty" class="empty" hidden>
+      <h1>Learn why your setups <em>fail</em>.</h1>
+      <p>Log a trade and the journal pulls the real candles around it, replays it bar by bar, records the context at entry, and tags why it worked or failed. After a few dozen trades, your patterns show up here.</p>
+      <div class="acts">
+        <button class="btn primary" id="e-imp">Import from Hyperliquid</button>
+        <button class="btn" id="e-new">Log a trade by hand</button>
+        <button class="btn" id="e-ex">Load 3 example trades</button>
+      </div>
+    </div>
+    <div id="j-full" class="grid" hidden>
+      <div class="kpis" id="kpis"></div>
+      <div class="jcols">
+        <section class="jmain"><h2>Entries</h2><div class="entries" id="entries"></div><button class="btn more" id="more" type="button" hidden>Show all entries</button></section>
+        <section class="jaside">
+          <div class="card habit"><h2>The habit to fix</h2><div id="habit"></div><ul class="insights" id="insights"></ul></div>
+          <div class="card"><h2>Why trades failed · all time</h2><div class="fbars" id="fbars"></div></div>
+          <div class="card"><h2>By setup</h2><div class="scroll"><table id="t-setup"></table></div></div>
+          <div class="card"><h2>By session</h2><div class="scroll"><table id="t-session"></table></div></div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- NEW / EDIT -->
+  <section id="v-new" hidden>
+    <div class="card">
+      <h1 id="f-title" style="margin-bottom:14px">Log a trade</h1>
+      <form id="tf" novalidate>
+        <div class="formsec">
+          <h2>The trade</h2>
+          <div class="fields">
+            <label class="f">Coin<input id="f-sym" list="symlist" autocapitalize="characters" spellcheck="false" placeholder="BTC"><datalist id="symlist"></datalist></label>
+            <label class="f">Chart timeframe<select id="f-tf"><option>5m</option><option>15m</option><option selected>1H</option><option>4H</option><option>1D</option></select></label>
+            <div class="f" style="display:grid;gap:4px;font-size:12.5px;color:var(--muted);font-weight:500">Direction
+              <div class="seg" role="group" aria-label="Direction"><button type="button" data-v="long" aria-pressed="true" id="f-long">Long</button><button type="button" data-v="short" aria-pressed="false" id="f-short">Short</button></div>
+            </div>
+          </div>
+          <div class="f" style="display:grid;gap:6px;font-size:12.5px;color:var(--muted);font-weight:500">Setup<div class="chips" id="f-setup" role="group" aria-label="Setup"></div></div>
+        </div>
+        <div class="formsec">
+          <h2>Prices and times</h2>
+          <div class="fields">
+            <label class="f tspan">Entry time<span class="inrow"><input id="f-et" type="datetime-local" required><button type="button" class="mini" data-now="f-et">Now</button></span></label>
+            <label class="f">Entry price<input id="f-ep" class="mono" type="number" step="any" inputmode="decimal" required></label>
+            <label class="f">Stop<input id="f-sl" class="mono" type="number" step="any" inputmode="decimal" required></label>
+            <label class="f">TP1<input id="f-tp1" class="mono" type="number" step="any" inputmode="decimal" placeholder="auto 1.5R"></label>
+            <label class="f">TP2<input id="f-tp2" class="mono" type="number" step="any" inputmode="decimal" placeholder="auto 3R"></label>
+          </div>
+          <h2 style="margin-top:4px">Exit <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:500">· leave blank if the trade is still open</span></h2>
+          <div class="fields">
+            <label class="f">Exit price<input id="f-xp" class="mono" type="number" step="any" inputmode="decimal"></label>
+            <label class="f tspan">Exit time<span class="inrow"><input id="f-xt" type="datetime-local"><button type="button" class="mini" data-now="f-xt">Now</button></span></label>
+          </div>
+        </div>
+        <div class="formsec">
+          <h2>Your thinking</h2>
+          <div class="fields">
+            <label class="f">Checklist verdict<select id="f-verdict"><option value="">Didn't use it</option><option>GO</option><option>WAIT</option><option>NO TRADE</option></select></label>
+            <div class="f" style="display:grid;gap:6px;font-size:12.5px;color:var(--muted);font-weight:500">Confidence before entry<div class="chips" id="f-conf" role="group" aria-label="Confidence"></div></div>
+            <label class="f wide">What did you expect to happen?<textarea id="f-plan" placeholder="Sweep of last week's low, reclaim, run to the weekly open."></textarea></label>
+            <label class="f wide">What actually happened, and how you felt<textarea id="f-notes" placeholder="Entered before the 5m reclaim. Moved stop too early."></textarea></label>
+            <label class="f wide">Chart screenshot (optional): pick a file, or press Cmd+V to paste one<input id="f-shot" type="file" accept="image/*"><img id="f-shotprev" class="shotprev" alt="Screenshot preview" hidden></label>
+          </div>
+        </div>
+        <div class="formsec">
+          <div class="status" id="f-status" hidden></div>
+          <div class="formacts">
+            <button class="btn primary" type="submit" id="f-save">Save and analyze</button>
+            <button class="btn" type="button" id="f-cancel">Cancel</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- IMPORT -->
+  <section id="v-import" hidden>
+    <div class="imp">
+      <h1>Import trades</h1>
+      <div class="card">
+        <h2>Hyperliquid</h2>
+        <p>Read-only: uses your public wallet address, no keys or signing. Pulls your fills, groups them into trades, and picks up the stop orders you placed. Hyperliquid keeps your 10,000 most recent fills.</p>
+        <div class="row">
+          <label class="f">Wallet address<input id="hl-addr" class="mono" placeholder="0x…" spellcheck="false" autocomplete="off"></label>
+          <label class="f" style="flex:0 0 160px;min-width:140px">Since<select id="hl-since"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="3650">Everything available</option></select></label>
+          <button class="btn primary" id="hl-go">Import trades</button>
+        </div>
+        <div class="prog" id="hl-prog" hidden></div>
+      </div>
+      <div class="card">
+        <h2>Lighter</h2>
+        <p>Read-only: uses your public wallet address to find your Lighter account and read its trade history. Lighter doesn't share your stop orders this way, so you'll add the stop you planned to each trade. If Lighter blocks this, use the CSV export below.</p>
+        <div class="row">
+          <label class="f">Wallet address<input id="lg-addr" class="mono" placeholder="0x…" spellcheck="false" autocomplete="off"></label>
+          <label class="f" style="flex:0 0 160px;min-width:140px">Since<select id="lg-since"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="3650">Everything available</option></select></label>
+          <button class="btn primary" id="lg-go">Import trades</button>
+        </div>
+        <div class="prog" id="lg-prog" hidden></div>
+      </div>
+      <div class="card">
+        <h2>Other exchanges, or Lighter by file (CSV)</h2>
+        <p>Export your trade history as a CSV (on Lighter: the trade history tab's export), then drop the file here. The journal finds the time, market, side, price and size columns and groups fills into trades.</p>
+        <input id="csv-file" type="file" accept=".csv,text/csv">
+        <div class="prog" id="csv-prog" hidden></div>
+      </div>
+      <div class="card">
+        <h2>Backup</h2>
+        <p>Your journal lives in this browser only. Export a backup regularly, and restore it here on a new computer or browser.</p>
+        <div class="row"><button class="btn" id="btn-export">Export backup</button><label class="btn" for="imp" style="display:inline-block">Restore a backup</label><input id="imp" type="file" accept="application/json" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DETAIL -->
+  <section id="v-trade" hidden>
+    <div class="dhead">
+      <button class="btn" id="d-back">← Journal</button>
+      <h1 id="d-title"></h1>
+      <span id="d-r" class="rbadge mono"></span>
+      <span class="spacer"></span>
+      <button class="btn" id="d-edit">Edit</button>
+      <button class="btn danger" id="d-del">Delete</button>
+    </div>
+    <div class="confirm" id="d-confirm" hidden><span>Delete this trade? This can't be undone.</span><button class="btn danger" id="d-del-yes">Delete</button><button class="btn" id="d-del-no">Keep it</button></div>
+    <div class="status err" id="d-noan" hidden></div>
+    <div class="grid" id="d-body">
+      <div>
+        <div class="chartbox"><canvas id="cv" aria-label="Trade replay chart"></canvas></div>
+        <div class="ctl">
+          <button class="btn" id="r-start" title="Jump to before entry">⏮</button>
+          <button class="btn" id="r-back" title="Back one bar">◀</button>
+          <button class="btn primary" id="r-play">Play replay</button>
+          <button class="btn" id="r-fwd" title="Forward one bar">▶</button>
+          <button class="btn" id="r-end" title="Show everything">⏭</button>
+          <select class="btn" id="r-spd" aria-label="Replay speed"><option value="1">1×</option><option value="3" selected>3×</option><option value="8">8×</option></select>
+          <span class="read mono" id="r-read"></span>
+        </div>
+        <div class="legend"><span><i style="background:var(--accent)"></i>Entry</span><span><i style="background:var(--loss)"></i>Stop</span><span><i style="background:var(--tp)"></i>Targets</span><span><i style="background:var(--level)"></i>Higher-timeframe levels</span><span>Shaded = after you exited</span></div>
+      </div>
+      <div class="two">
+        <div class="card"><h2>Why it played out this way</h2><div class="why" id="d-why"></div>
+          <label class="f" style="margin-top:12px">Your verdict on the main reason<select id="d-override"></select></label>
+        </div>
+        <div class="card"><h2>Outcome</h2><div class="facts" id="d-out"></div></div>
+      </div>
+      <div class="card"><h2>Context at entry</h2><div class="facts" id="d-ctx"></div></div>
+      <div class="two">
+        <div class="card"><h2>What you expected</h2><p class="note" id="d-plan"></p></div>
+        <div class="card"><h2>What happened</h2><p class="note" id="d-notes"></p></div>
+      </div>
+      <div class="card" id="d-shotbox" hidden><h2>Your screenshot</h2><img class="shot" id="d-shot" alt="Trade screenshot"></div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" hidden><span id="toast-msg"></span><button id="toast-act" hidden></button></div>
+<footer>Candles from Hyperliquid, with Coinbase as a fallback. Your journal is saved in this browser only, so export a backup now and then (Import › Backup).</footer>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const SYMS = ["BTC","ETH","SOL","HYPE","XRP","DOGE","SUI","LTC","AVAX","LINK","ADA","BNB","AAVE","ENA","NEAR","TAO","FARTCOIN","PUMP"];
+const SETUPS = ["Panic + OBV","Sweep & reclaim","Failed breakout","Breakout & retest","Range fade","Trend pullback","Other"];
+const CONFS = ["Low","Medium","High"];
+const TF_MS = { "5m": 3e5, "15m": 9e5, "1H": 36e5, "4H": 144e5, "1D": 864e5 };
+const CB_GRAN = { "5m": 300, "15m": 900, "1H": 3600, "4H": 3600, "1D": 86400 };
+const DAY = 864e5;
+
+/* ---------- storage (IndexedDB) ---------- */
+const DB = {
+  db: null,
+  open() { return new Promise((res, rej) => { const r = indexedDB.open("edgelens-journal", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("trades", { keyPath: "id" });
+    r.onsuccess = () => { this.db = r.result; res(); }; r.onerror = () => rej(r.error); }); },
+  tx(mode) { return this.db.transaction("trades", mode).objectStore("trades"); },
+  all() { return new Promise((res, rej) => { const q = this.tx("readonly").getAll(); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); },
+  put(t) { return new Promise((res, rej) => { const q = this.tx("readwrite").put(t); q.onsuccess = () => res(); q.onerror = () => rej(q.error); }); },
+  del(id) { return new Promise((res, rej) => { const q = this.tx("readwrite").delete(id); q.onsuccess = () => res(); q.onerror = () => rej(q.error); }); }
+};
+let trades = [];
+
+/* ---------- market data: Hyperliquid candles first, Coinbase as fallback ---------- */
+const HL = "https://api.hyperliquid.xyz/info";
+const HL_IV = { "5m": "5m", "15m": "15m", "1H": "1h", "4H": "4h", "1D": "1d" };
+async function hlPost(body) {
+  let r;
+  try { r = await fetch(HL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
+  catch (e) { throw new Error("Couldn't reach Hyperliquid. Check your internet connection."); }
+  if (r.status === 429) throw new Error("Hyperliquid is rate-limiting requests. Wait a minute and try again.");
+  if (!r.ok) throw new Error(`Hyperliquid returned an error (${r.status}).`);
+  return r.json();
+}
+async function hlCandles(sym, tf, start, end) {
+  const out = new Map(); let s = start;
+  for (let guard = 0; guard < 10 && s < end; guard++) {
+    const a = await hlPost({ type: "candleSnapshot", req: { coin: sym, interval: HL_IV[tf], startTime: s, endTime: end } });
+    if (!Array.isArray(a) || !a.length) break;
+    for (const k of a) out.set(k.t, { t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v });
+    const last = a[a.length - 1].t;
+    if (a.length < 4900 || last <= s) break;
+    s = last + 1;
+  }
+  return [...out.values()].sort((a, b) => a.t - b.t);
+}
+async function cbCandles(sym, tf, start, end) {
+  const gran = CB_GRAN[tf], step = 300 * gran * 1000, out = new Map();
+  for (let s = start; s < end; s += step) {
+    const e = Math.min(end, s + step);
+    const url = `https://api.exchange.coinbase.com/products/${sym}-USD/candles?granularity=${gran}&start=${new Date(s).toISOString()}&end=${new Date(e).toISOString()}`;
+    let r;
+    try { r = await fetch(url); } catch (err) { throw new Error("Couldn't reach Coinbase. Check your internet connection."); }
+    if (!r.ok) throw new Error(r.status === 404 ? `${sym}-USD isn't listed on Coinbase.` : `Coinbase returned an error (${r.status}). Try again in a minute.`);
+    const rows = await r.json();
+    if (!Array.isArray(rows)) throw new Error("Coinbase sent data the journal couldn't read.");
+    for (const x of rows) out.set(x[0] * 1000, { t: x[0] * 1000, l: +x[1], h: +x[2], o: +x[3], c: +x[4], v: +x[5] });
+    await new Promise(z => setTimeout(z, 120));   // stay under Coinbase's rate limit
+  }
+  let c = [...out.values()].sort((a, b) => a.t - b.t);
+  if (tf === "4H") c = aggregate(c, TF_MS["4H"]);
+  return c;
+}
+function aggregate(c, ms) {
+  const m = new Map();
+  for (const k of c) { const b = Math.floor(k.t / ms) * ms, x = m.get(b);
+    if (!x) m.set(b, { t: b, o: k.o, h: k.h, l: k.l, c: k.c, v: k.v });
+    else { x.h = Math.max(x.h, k.h); x.l = Math.min(x.l, k.l); x.c = k.c; x.v += k.v; } }
+  return [...m.values()].sort((a, b) => a.t - b.t);
+}
+// enough history before the entry to analyze it?
+const covers = (c, t, ms) => c.length >= 30 && c[0].t <= t.entryT - 20 * ms && c[c.length - 1].t >= Math.min(t.exitT, Date.now() - ms);
+async function loadMarket(t) {
+  const ms = TF_MS[t.tf], dur = Math.max(1, Math.round((t.exitT - t.entryT) / ms));
+  const after = Math.max(48, dur * 2);
+  const start = t.entryT - 120 * ms, end = Math.min(Date.now(), t.exitT + after * ms);
+  if ((end - start) / ms > 4800) throw new Error("This trade is too long for the chart timeframe. Pick a higher timeframe and save again.");
+  const year0 = Date.UTC(new Date(t.entryT).getUTCFullYear(), 0, 1);
+  const dStart = Math.min(year0 - 40 * DAY, t.entryT - 70 * DAY), dEnd = t.entryT + DAY;
+  const errs = [];
+  for (const [src, fn] of [["Hyperliquid", hlCandles], ["Coinbase", cbCandles]]) {
+    try {
+      const candles = await fn(t.sym, t.tf, start, end);
+      if (!covers(candles, t, ms)) { errs.push(`${src} doesn't have ${t.tf} candles that far back for ${t.sym}`); continue; }
+      let daily = [];
+      try { daily = await fn(t.sym, "1D", dStart, dEnd); } catch (e) { daily = []; }
+      return { candles, daily, src, after };
+    } catch (e) { errs.push(e.message); }
+  }
+  throw new Error(errs.join(". ") + ".");
+}
+async function analyzeTrade(t) {
+  if (t.stop == null) { t.an = null; t.anErr = "needs stop"; return; }
+  try {
+    const m = await loadMarket(t);
+    t.candles = m.candles; t.daily = m.daily; t.src = m.src;
+    t.anEnd = m.candles[m.candles.length - 1].t; t.afterNeed = t.exitT + m.after * TF_MS[t.tf];
+    t.an = analyze(t); t.anErr = t.an?.error || null; if (t.an?.error) t.an = null;
+  } catch (err) { t.anErr = err.message; t.an = null; }
+}
+
+/* ---------- analysis ---------- */
+const sma = (a, i, n, f = k => k.c) => { if (i < n - 1) return NaN; let s = 0; for (let j = i - n + 1; j <= i; j++) s += f(a[j]); return s / n; };
+function atrAt(c, i, n = 14) { if (i < n) return NaN; let s = 0; for (let j = i - n + 1; j <= i; j++) s += Math.max(c[j].h - c[j].l, Math.abs(c[j].h - c[j - 1].c), Math.abs(c[j].l - c[j - 1].c)); return s / n; }
+const idxAt = (c, t, ms) => { for (let i = c.length - 1; i >= 0; i--) if (c[i].t <= t) return t < c[i].t + ms ? i : (i < c.length - 1 ? i : -1); return -1; };
+const SESS = h => h < 7 ? "Asia" : h < 13 ? "London" : h < 21 ? "New York" : "Late US";
+
+function htfLevels(daily, entryT) {
+  const d = daily.filter(k => k.t < entryT + DAY);
+  if (!d.length) return [];
+  const e = new Date(entryT), Y = e.getUTCFullYear(), M = e.getUTCMonth();
+  const at = t => { const k = d.find(x => x.t >= t); return k ? k.o : null; };
+  const lv = [];
+  const push = (name, p) => { if (p && isFinite(p)) lv.push({ name, p }); };
+  push("Yearly open", at(Date.UTC(Y, 0, 1)));
+  push("Quarterly open", at(Date.UTC(Y, Math.floor(M / 3) * 3, 1)));
+  push("Monthly open", at(Date.UTC(Y, M, 1)));
+  const dow = (e.getUTCDay() + 6) % 7, wk = Date.UTC(Y, M, e.getUTCDate()) - dow * DAY;
+  push("Weekly open", at(wk));
+  const pw = d.filter(k => k.t >= wk - 7 * DAY && k.t < wk);
+  if (pw.length) { push("Prev week high", Math.max(...pw.map(k => k.h))); push("Prev week low", Math.min(...pw.map(k => k.l))); }
+  const pm0 = Date.UTC(M === 0 ? Y - 1 : Y, M === 0 ? 11 : M - 1, 1), pm = d.filter(k => k.t >= pm0 && k.t < Date.UTC(Y, M, 1));
+  if (pm.length) { push("Prev month high", Math.max(...pm.map(k => k.h))); push("Prev month low", Math.min(...pm.map(k => k.l))); }
+  const today = Date.UTC(Y, M, e.getUTCDate()), pd = d.find(k => k.t === today - DAY);
+  if (pd) { push("Prev day high", pd.h); push("Prev day low", pd.l); }
+  return lv;
+}
+
+function analyze(t) {
+  const c = t.candles, ms = TF_MS[t.tf];
+  if (!c || !c.length) return null;
+  const ei = idxAt(c, t.entryT, ms), xi = Math.max(ei, idxAt(c, t.exitT, ms));
+  if (ei < 15) return { error: "Not enough candles before the entry to analyze it." };
+  const dir = t.side === "long" ? 1 : -1, risk = Math.abs(t.entry - t.stop);
+  if (!(risk > 0)) return { error: "Entry and stop are the same price." };
+  const atr = atrAt(c, ei - 1);
+  const R = dir * (t.exit - t.entry) / risk;
+  const tp1 = t.tp1 || t.entry + dir * risk * 1.5, tp2 = t.tp2 || null;
+  const tp1R = dir * (tp1 - t.entry) / risk;
+  // during the trade
+  let mfe = 0, mae = 0, mfeI = ei, hitStop = false, hitTP1 = false;
+  for (let i = ei; i <= xi; i++) {
+    const fav = dir > 0 ? c[i].h - t.entry : t.entry - c[i].l, adv = dir > 0 ? t.entry - c[i].l : c[i].h - t.entry;
+    if (fav > mfe) { mfe = fav; mfeI = i; }
+    mae = Math.max(mae, adv);
+    if (adv >= risk) hitStop = true;
+    if (dir * ((dir > 0 ? c[i].h : c[i].l) - tp1) >= 0) hitTP1 = true;
+  }
+  const stoppedOut = R <= -0.8 || (hitStop && R < 0);
+  // after the exit
+  const N = Math.max(24, (xi - ei) * 2), end = Math.min(c.length - 1, xi + N);
+  let aTP1 = null, aTP2 = null, aBack = false, aCont = 0;
+  for (let i = xi + 1; i <= end; i++) {
+    const hi = c[i].h, lo = c[i].l;
+    if (aTP1 === null && dir * ((dir > 0 ? hi : lo) - tp1) >= 0) aTP1 = i - xi;
+    if (tp2 && aTP2 === null && dir * ((dir > 0 ? hi : lo) - tp2) >= 0) aTP2 = i - xi;
+    if (dir * (c[i].c - t.entry) > 0) aBack = true;
+    aCont = Math.max(aCont, dir > 0 ? t.stop - lo : hi - t.stop);
+  }
+  // context at entry
+  const look = c.slice(Math.max(0, ei - 10), ei);
+  const swing = dir > 0 ? Math.min(...look.map(k => k.l)) : Math.max(...look.map(k => k.h));
+  const chase = dir * (t.entry - swing) / atr;
+  const vAvg = sma(c, ei - 1, 20, k => k.v), volRatio = c[ei].v / vAvg;
+  const tfS = sma(c, ei - 1, 50), tfS5 = sma(c, ei - 6, 50), tfTrend = !isFinite(tfS) ? 0 : Math.sign(tfS - tfS5);
+  const d = t.daily || [], di = idxAt(d, t.entryT, DAY) - 1;
+  const dS = di >= 0 ? sma(d, di, 50) : NaN, dS5 = di >= 5 ? sma(d, di - 5, 50) : NaN;
+  const htfTrend = isFinite(dS) && isFinite(dS5) ? Math.sign(dS - dS5) : 0;
+  const levels = htfLevels(d, t.entryT);
+  const inWay = levels.filter(L => dir > 0 ? L.p > t.entry && L.p < tp1 : L.p < t.entry && L.p > tp1).sort((a, b) => Math.abs(a.p - t.entry) - Math.abs(b.p - t.entry));
+  const peak = t.entry + dir * mfe;
+  const stallAt = inWay.find(L => Math.abs(L.p - peak) <= 0.35 * atr) || null;
+  const eDate = new Date(t.entryT), hUTC = eDate.getUTCHours(), weekend = [0, 6].includes(eDate.getUTCDay());
+  const ctx = { atr, stopATR: risk / atr, chase, volRatio, tfTrend, htfTrend, levels, inWay, session: SESS(hUTC), weekend, weekday: eDate.toLocaleDateString(undefined, { weekday: "long" }) };
+  const out = { R, risk, tp1, tp2, tp1R, mfeR: mfe / risk, maeR: mae / risk, mfeI, hitStop, hitTP1, stoppedOut, aTP1, aTP2, aBack, aContATR: aCont / atr, bars: xi - ei, ei, xi, peak, stallAt };
+  return { ctx, out, tags: tag(t, ctx, out) };
+}
+
+const TAGS = {
+  stopHuntTarget: { label: "Stop hunted, then hit target", cls: "loss" },
+  stopHuntRecover: { label: "Stopped, then recovered", cls: "loss" },
+  levelInWay: { label: "Ran into a higher-timeframe level", cls: "loss" },
+  gaveBack: { label: "Gave back a winner", cls: "warn" },
+  chased: { label: "Chased the entry", cls: "loss" },
+  counterTrend: { label: "Fought the higher-timeframe trend", cls: "loss" },
+  thin: { label: "Thin market", cls: "loss" },
+  clean: { label: "Clean loss: the setup didn't work", cls: "loss" },
+  exitedEarly: { label: "Exited early", cls: "warn" },
+  worked: { label: "Worked as planned", cls: "win" },
+  partial: { label: "Winner, below target", cls: "win" }
+};
+const fmtP = p => p == null || !isFinite(p) ? "–" : p >= 1000 ? p.toLocaleString("en-US", { maximumFractionDigits: 0 }) : p >= 1 ? p.toLocaleString("en-US", { maximumFractionDigits: 2 }) : p.toPrecision(4);
+const fmtR = r => !isFinite(r) ? "–" : (r >= 0 ? "+" : "−") + Math.abs(r).toFixed(2) + "R";
+
+function tag(t, x, o) {
+  const T = [];
+  const add = (id, why) => T.push({ id, why });
+  const loss = o.R < -0.1, be = Math.abs(o.R) <= 0.1, win = o.R > 0.1;
+  if (loss || be) {
+    if (o.stoppedOut && o.aTP1 !== null) add("stopHuntTarget", `Price hit your stop, then reached TP1 ${o.aTP1} bars later. Your stop was ${x.stopATR.toFixed(2)} ATR from entry, inside normal noise for this timeframe.`);
+    else if (o.stoppedOut && o.aBack) add("stopHuntRecover", `After stopping you out, price closed back on your side of the entry, but didn't reach TP1. The idea had merit; the stop or the timing didn't.`);
+    if (o.stallAt) add("levelInWay", `The move stalled at the ${o.stallAt.name} (${fmtP(o.stallAt.p)}), which sat between your entry and TP1.`);
+    else if (x.inWay.length && o.mfeR < o.tp1R) add("levelInWay", `${x.inWay[0].name} (${fmtP(x.inWay[0].p)}) sat between your entry and TP1, and price never got through to the target.`);
+    if (o.mfeR >= 1 && o.R <= 0.1) add("gaveBack", `The trade was up ${o.mfeR.toFixed(1)}R at its best, then closed at ${fmtR(o.R)}. A partial at 1R or a breakeven stop would have kept something.`);
+    if (x.chase > 1) add("chased", `You entered ${x.chase.toFixed(1)} ATR away from the recent swing ${t.side === "long" ? "low" : "high"}. Late entries leave a wide stop or a tight one inside noise.`);
+    if (x.htfTrend && x.htfTrend !== (t.side === "long" ? 1 : -1) && o.aContATR >= 1) add("counterTrend", `The daily trend was ${x.htfTrend > 0 ? "up" : "down"} against your ${t.side}, and price kept going ${o.aContATR.toFixed(1)} ATR past your stop.`);
+    if (x.volRatio < 0.6 || x.weekend) add("thin", `${x.weekend ? "Weekend entry" : "Entry volume was only " + Math.round(x.volRatio * 100) + "% of normal"}. Thin markets wick through levels without follow-through.`);
+    if (!T.length) add("clean", `No clear execution problem: your stop held its logic, there was no level in the way, and the market just went the other way. Some setups fail; that's the cost of the edge.`);
+  } else if (win) {
+    const reachedPlan = o.hitTP1 || o.R >= o.tp1R - 0.1;
+    const later = o.aTP2 !== null ? "TP2" : (o.aTP1 !== null && o.R < o.tp1R - 0.1 ? "TP1" : null);
+    if (reachedPlan) add("worked", `Price reached TP1 (${fmtR(o.tp1R)}) as planned.`);
+    if (later) add("exitedEarly", reachedPlan ? `After you closed, price went on to hit ${later} without hitting your stop. A runner would have paid more.` : `You closed at ${fmtR(o.R)}, and price went on to hit ${later} without hitting your stop first.`);
+    if (!reachedPlan && !later) add("partial", `A win at ${fmtR(o.R)}, short of TP1 at ${fmtR(o.tp1R)}.`);
+    if (o.mfeR >= o.R + 1 && !reachedPlan) add("gaveBack", `At its best the trade was up ${o.mfeR.toFixed(1)}R, but you closed at ${fmtR(o.R)}.`);
+  }
+  return T;
+}
+const primaryTag = t => t.override || (t.an && t.an.tags && t.an.tags[0] ? t.an.tags[0].id : null);
+
+/* ---------- views ---------- */
+function show(v) {
+  for (const id of ["journal", "new", "trade", "import"]) $("#v-" + id).hidden = id !== v;
+  for (const id of ["journal", "new", "import"]) $("#nav-" + id).setAttribute("aria-current", v === id ? "page" : "false");
+  stopReplay(); window.scrollTo(0, 0);
+  if (v === "journal") renderJournal();
+}
+
+function group(list, key) {
+  const m = new Map();
+  for (const t of list) { const k = key(t); if (k == null) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(t); }
+  return [...m.entries()].map(([k, a]) => ({ k, n: a.length, win: a.filter(t => t.an.out.R > 0.1).length / a.length, avg: a.reduce((s, t) => s + t.an.out.R, 0) / a.length })).sort((a, b) => b.n - a.n);
+}
+
+const WORDS = ["No","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve"];
+const HABIT = { stopHuntTarget: "Your stops sit inside noise.", stopHuntRecover: "You're getting in early.", levelInWay: "Your targets sit past big levels.",
+  gaveBack: "You give back winners.", chased: "You chase entries.", counterTrend: "You fight the daily trend.", thin: "You trade thin markets.", clean: "No execution habit stands out." };
+const TIP = { stopHuntTarget: "Wait for the reclaim candle before entering, or widen the stop and size down.", stopHuntRecover: "Wait for a close back above the level before you enter.",
+  levelInWay: "Check the weekly and monthly opens before entering, and set TP1 just before them.", gaveBack: "Take a partial at 1R and move the stop to breakeven.",
+  chased: "Set an alert at your level and only enter inside the zone.", counterTrend: "Size down or skip setups that go against the daily trend.",
+  thin: "Skip weekends and low-volume hours for this setup.", clean: "These are normal losses. Keep the edge positive and keep logging." };
+let showAll = false;
+function weekStart(ms) { const d = new Date(ms); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); }
+const signR = r => (r >= 0 ? "+" : "−") + Math.abs(r).toFixed(1) + "R";
+
+function renderJournal() {
+  renderQueues();
+  const closed = trades.filter(t => t.status !== "open");
+  const empty = !closed.length;
+  $("#j-empty").hidden = !empty || trades.length > 0; $("#j-full").hidden = empty;
+  const done = closed.filter(t => t.an && t.an.out);
+  const ws = weekStart(Date.now()), week = done.filter(t => t.exitT >= ws);
+  const weekAll = closed.filter(t => t.exitT >= ws);
+  // hero + sidebar tally
+  const we = new Date(ws + 6 * DAY), fmtD = d => new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  $("#h-week").textContent = `Week of ${fmtD(ws)} – ${fmtD(we)}`;
+  const losses = done.filter(t => t.an.out.R <= 0.1), top = losses.length ? group(losses, t => primaryTag(t))[0] : null;
+  const weekLoss = week.filter(t => t.an.out.R <= 0.1), weekTop = weekLoss.length ? group(weekLoss, t => primaryTag(t))[0] : null;
+  const netW = week.reduce((s, t) => s + t.an.out.R, 0);
+  const nW = weekAll.length, word = n => n < WORDS.length ? WORDS[n] : String(n);
+  $("#h-title").innerHTML = empty ? "Your trading <em>journal</em>." : !nW ? `No trades yet <em>this week</em>.`
+    : `${word(nW)} trade${nW === 1 ? "" : "s"}, ${weekTop && weekTop.k !== "clean" ? "<em>one habit</em> to fix." : netW >= 0 ? "<em>clean</em> execution." : "<em>a rough</em> week."}`;
+  $("#tally").innerHTML = `<span class="k">This week</span><b>${nW} trade${nW === 1 ? "" : "s"}</b>${week.length ? `<span class="${netW >= 0 ? "pos" : "neg"}">${signR(netW)}</span> net` : "logged so far"}`;
+  if (empty) return;
+  // KPIs
+  const n = done.length, wins = done.filter(t => t.an.out.R > 0.1), ls = done.filter(t => t.an.out.R < -0.1);
+  const avgW = wins.length ? wins.reduce((s, t) => s + t.an.out.R, 0) / wins.length : null, avgL = ls.length ? ls.reduce((s, t) => s + t.an.out.R, 0) / ls.length : null;
+  const gated = closed.filter(t => t.verdict), followed = gated.filter(t => t.verdict === "GO").length;
+  $("#kpis").innerHTML = [
+    ["Net this week", week.length ? `<span class="${netW >= 0 ? "pos" : "neg"}">${signR(netW)}</span>` : "–"],
+    ["Win rate", n ? Math.round(wins.length / n * 100) + "%" : "–"],
+    ["Avg winner / loser", avgW != null || avgL != null ? `${avgW != null ? avgW.toFixed(1) : "–"} <small>/ ${avgL != null ? avgL.toFixed(1).replace("-", "−") : "–"}</small>` : "–"],
+    gated.length ? ["Followed the checklist", `${followed} <small>of ${gated.length}</small>`] : ["Total", n ? `<span class="${done.reduce((s, t) => s + t.an.out.R, 0) >= 0 ? "pos" : "neg"}">${signR(done.reduce((s, t) => s + t.an.out.R, 0))}</span> <small>${n} trades</small>` : "–"]
+  ].map(([k, v]) => `<div class="kpi"><span class="k">${k}</span><b>${v}</b></div>`).join("");
+  // habit
+  const H = weekTop && weekTop.k !== "clean" ? { f: weekTop, pool: weekLoss, when: "this week" } : top ? { f: top, pool: losses, when: "overall" } : null;
+  $("#habit").innerHTML = H ? `<p class="big">${esc(HABIT[H.f.k] || "")} <em>${H.f.n} of ${H.pool.length} losses</em> ${H.when}: ${esc((TAGS[H.f.k]?.label || "").toLowerCase())}.</p><p class="sub">${esc(TIP[H.f.k] || "")}</p>`
+    : `<p class="big">No losing trades yet.</p><p class="sub">When a trade fails, the main reason shows up here, along with what to change.</p>`;
+  $("#insights").innerHTML = insights(done, losses).filter(([c, s]) => !/of your losing trades/.test(s)).map(([cls, s]) => `<li>${s}</li>`).join("");
+  // failure bars
+  const fail = losses.length ? group(losses, t => primaryTag(t)) : [];
+  $("#fbars").innerHTML = fail.length ? fail.map(f => `<div class="fbar"><span class="l">${esc(TAGS[f.k]?.label || f.k)}</span><span class="t"><i style="width:${Math.round(f.n / losses.length * 100)}%"></i></span><span class="p">${Math.round(f.n / losses.length * 100)}%</span></div>`).join("") : `<p class="muted" style="margin:0;font-size:14px">No losing trades yet.</p>`;
+  const row = g => `<tr><td>${esc(g.k)}</td><td class="num">${g.n}</td><td class="num">${Math.round(g.win * 100)}%</td><td class="num ${g.avg >= 0 ? "pos" : "neg"}">${fmtR(g.avg)}</td></tr>`;
+  const head = `<tr><th></th><th class="num">Trades</th><th class="num">Win</th><th class="num">Avg R</th></tr>`;
+  $("#t-setup").innerHTML = done.length ? head + group(done, t => t.setup).map(row).join("") : `<tr><td class="muted">Nothing analyzed yet.</td></tr>`;
+  $("#t-session").innerHTML = done.length ? head + group(done, t => t.an.ctx.session + (t.an.ctx.weekend ? " (weekend)" : "")).map(row).join("") : `<tr><td class="muted">Nothing analyzed yet.</td></tr>`;
+  // entries
+  const sorted = [...closed].sort((a, b) => b.entryT - a.entryT), list = showAll ? sorted : sorted.slice(0, 12);
+  $("#entries").innerHTML = list.map(t => {
+    const p = primaryTag(t), r = t.an?.out?.R, d = new Date(t.entryT);
+    const res = r != null ? (Math.abs(r) < 0.1 ? fmtR(r) : signR(r)) : t.pnlUsd != null ? (t.pnlUsd >= 0 ? "+" : "−") + "$" + Math.abs(t.pnlUsd).toFixed(0) : "–";
+    const good = r != null ? r > 0.1 : t.pnlUsd != null ? t.pnlUsd > 0 : null, bad = r != null ? r < -0.1 : t.pnlUsd != null ? t.pnlUsd < 0 : false;
+    const line = t.notes || t.plan || (t.an?.tags?.[0]?.why) || (t.stop == null ? "Add the stop you planned to see why this played out the way it did." : "");
+    return `<article class="entry" data-id="${esc(t.id)}" tabindex="0" role="link" aria-label="Open ${esc(t.side)} ${esc(t.sym)} entry">
+      <div class="d">${d.toLocaleDateString(undefined, { weekday: "short" })} ${d.getDate()}</div>
+      <div><div class="ttl">${t.side === "long" ? "Long" : "Short"} ${esc(t.sym)} · ${esc(t.setup)} <span>${esc(t.tf)}</span>${t.example ? '<span class="ex">EXAMPLE</span>' : ""}</div>${line ? `<div class="hand ${bad ? "neg" : ""}">${esc(line.split("\n")[0].slice(0, 140))}</div>` : ""}</div>
+      <div><div class="r ${good ? "pos" : bad ? "neg" : "muted"}">${res}</div></div>
+      <div class="rt">${p ? `<span class="tag ${TAGS[p]?.cls || ""}">${esc(TAGS[p]?.label || p)}</span>` : t.stop == null ? '<span class="tag warn">Needs your stop</span>' : ""}</div></article>`; }).join("");
+  document.querySelectorAll("#entries .entry").forEach(el => { el.onclick = () => openTrade(el.dataset.id); el.onkeydown = e => { if (e.key === "Enter") openTrade(el.dataset.id); }; });
+  $("#more").hidden = sorted.length <= 12; $("#more").textContent = showAll ? "Show fewer" : `Show all ${sorted.length} entries`;
+}
+$("#more").onclick = () => { showAll = !showAll; renderJournal(); };
+
+function insights(done, losses) {
+  const out = [];
+  if (done.length < 5) out.push(["", `You have ${done.length} analyzed trade${done.length === 1 ? "" : "s"}. Patterns start to mean something around 20–30, so keep logging every trade, including the boring ones.`]);
+  if (losses.length) {
+    const f = group(losses, t => primaryTag(t))[0], share = Math.round(f.n / losses.length * 100);
+    const tip = { stopHuntTarget: "Your idea was often right but the stop sat inside noise. Try a wider stop (with smaller size) or wait for the reclaim candle before entering.",
+      stopHuntRecover: "Entries are early. Waiting for a close back above the level would have avoided many of these.",
+      levelInWay: "Check for higher-timeframe levels before entering, and set TP1 just before them.",
+      gaveBack: "Take a partial at 1R and move the stop to breakeven.",
+      chased: "Set alerts at your level and only enter inside the zone, not after the move.",
+      counterTrend: "Size down or skip setups against the daily trend.",
+      thin: "Avoid weekends and low-volume hours for this setup.",
+      clean: "These are normal losses. Nothing to fix except making sure your edge is positive overall." }[f.k] || "";
+    out.push(["warn", `<b>${share}% of your losing trades</b> share one main reason: ${esc(TAGS[f.k]?.label.toLowerCase())}. ${tip}`]);
+  }
+  const s = group(done, t => t.setup).filter(g => g.n >= 3);
+  if (s.length >= 2) { const best = [...s].sort((a, b) => b.avg - a.avg)[0], worst = [...s].sort((a, b) => a.avg - b.avg)[0];
+    if (best.k !== worst.k) out.push(["", `<b>${esc(best.k)}</b> is your best setup (${fmtR(best.avg)} per trade over ${best.n}); <b>${esc(worst.k)}</b> is your weakest (${fmtR(worst.avg)} over ${worst.n}).`]); }
+  const ss = group(done, t => t.an.ctx.session).filter(g => g.n >= 3);
+  if (ss.length >= 2) { const w = [...ss].sort((a, b) => a.avg - b.avg)[0]; if (w.avg < 0) out.push(["warn", `You lose money in the <b>${esc(w.k)}</b> session (${fmtR(w.avg)} per trade over ${w.n}).`]); }
+  const eh = done.filter(t => t.an.out.R > 0.1 && t.an.tags.some(x => x.id === "exitedEarly")).length;
+  if (eh >= 2) out.push(["", `${eh} of your winners went on to hit a further target after you closed. Consider leaving a runner.`]);
+  const chased = done.filter(t => t.an.ctx.chase > 1), calm = done.filter(t => t.an.ctx.chase <= 1);
+  if (chased.length >= 3 && calm.length >= 3) { const a = chased.reduce((s, t) => s + t.an.out.R, 0) / chased.length, b = calm.reduce((s, t) => s + t.an.out.R, 0) / calm.length;
+    out.push([a < b ? "warn" : "", `Entries more than 1 ATR from the swing average ${fmtR(a)}; entries near it average ${fmtR(b)}.`]); }
+  return out.length ? out : [["", "Log a few more trades to see insights here."]];
+}
+
+/* ---------- form ---------- */
+let editing = null, side = "long", setupSel = SETUPS[0], confSel = "", pendingShot = null;
+SYMS.forEach(s => $("#symlist").insertAdjacentHTML("beforeend", `<option value="${s}">`));
+const toLocalInput = ms => { const d = new Date(ms - new Date(ms).getTimezoneOffset() * 6e4); return d.toISOString().slice(0, 16); };
+const PREF_KEY = "edgelens.prefs";
+const prefs = (() => { try { return JSON.parse(localStorage.getItem(PREF_KEY) || "{}"); } catch (e) { return {}; } })();
+function savePrefs(p) { Object.assign(prefs, p); try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {} }
+function setSide(v) { side = v; $("#f-long").setAttribute("aria-pressed", v === "long"); $("#f-short").setAttribute("aria-pressed", v === "short"); }
+$("#f-long").onclick = () => setSide("long"); $("#f-short").onclick = () => setSide("short");
+function chips(el, list, getSel, setSel, allowNone) {
+  el.innerHTML = list.map(v => `<button type="button" class="chip" aria-pressed="${getSel() === v}">${esc(v)}</button>`).join("");
+  el.querySelectorAll(".chip").forEach((b, i) => b.onclick = () => { setSel(allowNone && getSel() === list[i] ? "" : list[i]); chips(el, list, getSel, setSel, allowNone); });
+}
+const drawSetup = () => chips($("#f-setup"), SETUPS, () => setupSel, v => setupSel = v, false);
+const drawConf = () => chips($("#f-conf"), CONFS, () => confSel, v => confSel = v, true);
+document.querySelectorAll("[data-now]").forEach(b => b.onclick = () => { $("#" + b.dataset.now).value = toLocalInput(Date.now()); syncSaveLabel(); });
+function syncSaveLabel() { const closed = $("#f-xp").value !== ""; $("#f-save").textContent = closed ? (editing ? "Save and re-analyze" : "Save and analyze") : (editing?.status === "open" || !editing ? "Save as open trade" : "Save"); }
+$("#f-xp").addEventListener("input", syncSaveLabel);
+
+function openForm(t, pre) {
+  editing = t || null; $("#tf").reset(); $("#f-status").hidden = true; pendingShot = null; $("#f-shotprev").hidden = true;
+  const v = t || pre || {};
+  setSide(v.side || "long");
+  setupSel = v.setup || prefs.setup || SETUPS[0]; confSel = v.conf || ""; drawSetup(); drawConf();
+  $("#f-title").textContent = t ? (t.status === "open" ? "Edit open trade" : "Edit entry") : "New entry";
+  $("#f-sym").value = v.sym || prefs.sym || "BTC"; $("#f-tf").value = v.tf || prefs.tf || "1H";
+  $("#f-et").value = toLocalInput(v.entryT || Date.now());
+  $("#f-xt").value = v.exitT ? toLocalInput(v.exitT) : "";
+  for (const [id, k] of [["#f-ep", "entry"], ["#f-sl", "stop"], ["#f-tp1", "tp1"], ["#f-tp2", "tp2"], ["#f-xp", "exit"]]) $(id).value = v[k] ?? "";
+  $("#f-verdict").value = v.verdict || ""; $("#f-plan").value = v.plan || ""; $("#f-notes").value = v.notes || "";
+  if (v.shot) { pendingShot = v.shot; $("#f-shotprev").src = v.shot; $("#f-shotprev").hidden = false; }
+  syncSaveLabel(); show("new");
+  setTimeout(() => (v.entry == null ? $("#f-ep") : v.stop == null ? $("#f-sl") : $("#f-plan")).focus(), 50);
+}
+function status(msg, err) { const s = $("#f-status"); s.hidden = !msg; s.textContent = msg || ""; s.classList.toggle("err", !!err); }
+const num = id => { const v = parseFloat(String($(id).value).replace(/,/g, "")); return isFinite(v) ? v : null; };
+const fileToData = f => new Promise(res => { if (!f) return res(null); const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
+$("#f-shot").onchange = async e => { pendingShot = await fileToData(e.target.files[0]); if (pendingShot) { $("#f-shotprev").src = pendingShot; $("#f-shotprev").hidden = false; } };
+document.addEventListener("paste", async e => {
+  if ($("#v-new").hidden) return;
+  const it = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith("image/"));
+  if (!it) return;
+  e.preventDefault(); pendingShot = await fileToData(it.getAsFile()); $("#f-shotprev").src = pendingShot; $("#f-shotprev").hidden = false; toast("Screenshot attached");
+});
+
+function autoTargets(t) {
+  const d = t.side === "long" ? 1 : -1, r = Math.abs(t.entry - t.stop);
+  if (t.tp1 == null) t.tp1 = +(t.entry + d * r * 1.5).toPrecision(8);
+  if (t.tp2 == null) t.tp2 = +(t.entry + d * r * 3).toPrecision(8);
+}
+function validate(t) {
+  const d = t.side === "long" ? 1 : -1;
+  if (!t.sym) return "Pick a coin.";
+  if (!isFinite(t.entryT)) return "Fill in the entry time.";
+  if (t.entry == null || t.stop == null) return "Fill in the entry and stop prices.";
+  if (d * (t.entry - t.stop) <= 0) return `For a ${t.side}, the stop goes ${t.side === "long" ? "below" : "above"} the entry.`;
+  if (t.tp1 != null && d * (t.tp1 - t.entry) <= 0) return `For a ${t.side}, TP1 goes ${t.side === "long" ? "above" : "below"} the entry.`;
+  if (t.status === "closed") {
+    if (t.exitT <= t.entryT) return "The exit time has to be after the entry time.";
+    if (t.exitT > Date.now() + 6e4) return "The exit time is in the future.";
+  }
+  return null;
+}
+async function saveTrade(t) {
+  if (t.status === "closed" && t.stop != null) { autoTargets(t); await analyzeTrade(t); }
+  else if (t.status === "open") { autoTargets(t); t.an = null; }
+  await DB.put(t); const i = trades.findIndex(x => x.id === t.id); if (i >= 0) trades[i] = t; else trades.push(t);
+  savePrefs({ sym: t.sym, tf: t.tf, setup: t.setup });
+}
+$("#tf").onsubmit = async e => {
+  e.preventDefault();
+  const et = $("#f-et").value ? new Date($("#f-et").value).getTime() : NaN;
+  const exit = num("#f-xp"), xtIn = $("#f-xt").value ? new Date($("#f-xt").value).getTime() : NaN;
+  const closed = exit != null;
+  const t = { ...(editing || {}), id: editing?.id || "t" + Date.now().toString(36), sym: $("#f-sym").value.trim().toUpperCase(), tf: $("#f-tf").value, side, setup: setupSel,
+    entryT: et, entry: num("#f-ep"), stop: num("#f-sl"), tp1: num("#f-tp1"), tp2: num("#f-tp2"),
+    exit, exitT: closed ? (isFinite(xtIn) ? xtIn : Date.now()) : null, status: closed ? "closed" : "open",
+    verdict: $("#f-verdict").value, conf: confSel, plan: $("#f-plan").value.trim(), notes: $("#f-notes").value.trim(), example: false };
+  if (pendingShot) t.shot = pendingShot;
+  const err = validate(t); if (err) return status(err, true);
+  $("#f-save").disabled = true; if (closed) status("Loading candles…");
+  if (!t.override || !closed) t.override = editing?.override || null;
+  await saveTrade(t);
+  $("#f-save").disabled = false; status("");
+  if (closed) openTrade(t.id); else { show("journal"); toast(`${t.side === "long" ? "Long" : "Short"} ${t.sym} opened. Close it from Open trades when you exit.`); }
+};
+$("#f-cancel").onclick = () => editing && editing.status !== "open" ? openTrade(editing.id) : show("journal");
+
+/* ---------- quick entry: "long btc 1h 59650 sl 59100 tp 60500 x 60200" or a Trade Gate note ---------- */
+const TF_ALIAS = { "1m": null, "5m": "5m", "15m": "15m", "1h": "1H", "60m": "1H", "4h": "4H", "240m": "4H", "1d": "1D", "d": "1D", "daily": "1D" };
+const SETUP_WORDS = [[/panic|obv/, "Panic + OBV"], [/sweep|spring|reclaim/, "Sweep & reclaim"], [/upthrust|fail/, "Failed breakout"], [/retest|breakout|bo\b/, "Breakout & retest"], [/fade|range/, "Range fade"], [/pullback|pb\b|trend/, "Trend pullback"]];
+const n = s => { const v = parseFloat(String(s).replace(/[,$@]/g, "")); return isFinite(v) ? v : null; };
+function parseQuick(raw) {
+  const s = raw.trim(), out = {};
+  // Trade Gate / Scalp Gate note
+  const head = s.split(/\n/)[0].match(/^(LONG|SHORT)\s+(\S+)\s+(\S+)\s*\|\s*(GO LONG|GO SHORT|NO TRADE|WAIT)/i);
+  if (head) {
+    out.side = head[1].toLowerCase(); out.sym = head[2].toUpperCase(); out.tf = TF_ALIAS[head[3].toLowerCase()] || "1H";
+    out.verdict = /GO/i.test(head[4]) ? "GO" : head[4].toUpperCase();
+    const g = re => { const m = s.match(re); return m ? n(m[1]) : null; };
+    out.entry = g(/Entry\s+([\d.,]+)/i); out.stop = g(/Stop\s+([\d.,]+)/i); out.tp1 = g(/Target\s+([\d.,]+)/i);
+    const checks = s.split(/\n/).filter(l => /^\[[x ]\]/i.test(l.trim()));
+    if (checks.length) out.plan = "Checklist:\n" + checks.join("\n");
+    out.from = "gate"; return out;
+  }
+  const tok = s.toLowerCase().replace(/,/g, "").split(/\s+/).filter(Boolean), bare = [];
+  for (let i = 0; i < tok.length; i++) {
+    const w = tok[i], nx = tok[i + 1];
+    if (/^(long|l|buy|b)$/.test(w)) out.side = "long";
+    else if (/^(short|sh|sell)$/.test(w)) out.side = "short";
+    else if (w in TF_ALIAS && TF_ALIAS[w]) out.tf = TF_ALIAS[w];
+    else if (/^(sl|stop|s)$/.test(w) && n(nx) != null) { out.stop = n(nx); i++; }
+    else if (/^(tp|tp1|t|target)$/.test(w) && n(nx) != null) { out.tp1 = n(nx); i++; }
+    else if (w === "tp2" && n(nx) != null) { out.tp2 = n(nx); i++; }
+    else if (/^(x|exit|out|closed?)$/.test(w) && n(nx) != null) { out.exit = n(nx); i++; }
+    else if (/^(sl|stop|tp|tp1|tp2|x|exit)[=:]?[\d.]+$/.test(w)) { const k = w.match(/^[a-z]+\d?/)[0], v = n(w.slice(k.length).replace(/^[=:]/, "")); if (/^(sl|stop)$/.test(k)) out.stop = v; else if (k === "tp2") out.tp2 = v; else if (/^tp/.test(k)) out.tp1 = v; else out.exit = v; }
+    else if (n(w) != null && /^[@$]?[\d.]+$/.test(w)) bare.push(n(w));
+    else if (/^[a-z][a-z0-9]{1,11}$/.test(w) && !out.sym && !SETUP_WORDS.some(([re]) => re.test(w)) && !/^(at|and|the|on|in)$/.test(w)) out.sym = w.toUpperCase();
+    else { const sm = SETUP_WORDS.find(([re]) => re.test(w)); if (sm) out.setup = sm[1]; }
+  }
+  if (out.entry == null && bare.length) out.entry = bare.shift();
+  if (out.stop == null && bare.length) out.stop = bare.shift();
+  if (out.tp1 == null && bare.length) out.tp1 = bare.shift();
+  return out;
+}
+$("#qf").onsubmit = async e => {
+  e.preventDefault();
+  const raw = $("#q").value; if (!raw.trim()) return $("#q").focus();
+  const p = parseQuick(raw);
+  p.sym = p.sym || prefs.sym; p.tf = p.tf || prefs.tf || "1H"; p.setup = p.setup || prefs.setup || SETUPS[0];
+  if (!p.side || !p.sym || p.entry == null || p.stop == null) {   // not enough to open: finish it in the form
+    openForm(null, { ...p, entryT: Date.now() });
+    status(`Filled in what I could read. Still needed: ${[!p.side && "direction", !p.sym && "coin", p.entry == null && "entry", p.stop == null && "stop"].filter(Boolean).join(", ")}.`, false);
+    $("#q").value = ""; return;
+  }
+  const t = { id: "t" + Date.now().toString(36), ...p, entryT: Date.now(), status: p.exit != null ? "closed" : "open", exitT: p.exit != null ? Date.now() : null, example: false };
+  delete t.from;
+  const err = validate(t); if (err) { toast(err); return; }
+  $("#q").value = "";
+  await saveTrade(t);
+  if (t.status === "closed") openTrade(t.id);
+  else { renderJournal(); toast(`${t.side === "long" ? "Long" : "Short"} ${t.sym} @ ${fmtP(t.entry)} opened · stop ${fmtP(t.stop)}`, "Edit", () => openForm(t)); }
+};
+
+/* ---------- toast ---------- */
+let toastT = null;
+function toast(msg, act, fn) {
+  $("#toast-msg").textContent = msg; const b = $("#toast-act"); b.hidden = !act; b.textContent = act || ""; b.onclick = () => { $("#toast").hidden = true; fn && fn(); };
+  $("#toast").hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $("#toast").hidden = true, act ? 7000 : 4000);
+}
+
+/* ---------- open trades + needs-stop queues ---------- */
+const ago = ms => { const m = Math.round(ms / 6e4); return m < 60 ? m + "m" : m < 1440 ? Math.floor(m / 60) + "h " + (m % 60) + "m" : Math.floor(m / 1440) + "d " + Math.floor(m % 1440 / 60) + "h"; };
+function renderQueues() {
+  const open = trades.filter(t => t.status === "open").sort((a, b) => b.entryT - a.entryT);
+  $("#j-open").hidden = !open.length;
+  $("#open-list").innerHTML = open.map(t => `<div class="orow" data-id="${esc(t.id)}">
+    <div><div><span class="live" aria-hidden="true"></span><span class="side ${t.side}">${t.side === "long" ? "LONG" : "SHORT"}</span> <b>${esc(t.sym)}</b> <span class="muted">${esc(t.tf)} · ${esc(t.setup)}</span></div>
+      <div class="meta mono">Entry ${fmtP(t.entry)} · Stop ${fmtP(t.stop)} · TP1 ${fmtP(t.tp1)} · open ${ago(Date.now() - t.entryT)}</div></div>
+    <div class="acts"><input type="number" step="any" inputmode="decimal" placeholder="Exit price" aria-label="Exit price for ${esc(t.sym)}"><button class="btn primary" data-a="close">Close</button><button class="btn" data-a="edit">Edit</button></div></div>`).join("");
+  $("#open-list").querySelectorAll(".orow").forEach(row => {
+    const t = trades.find(x => x.id === row.dataset.id), inp = row.querySelector("input");
+    const close = async () => { const x = n(inp.value); if (x == null) { inp.focus(); toast("Type the exit price first."); return; }
+      t.exit = x; t.exitT = Date.now(); t.status = "closed"; row.querySelector("[data-a=close]").textContent = "Analyzing…"; await saveTrade(t); openTrade(t.id); };
+    row.querySelector("[data-a=close]").onclick = close; inp.onkeydown = e => { if (e.key === "Enter") close(); };
+    row.querySelector("[data-a=edit]").onclick = () => openForm(t);
+  });
+  const need = trades.filter(t => t.status !== "open" && t.stop == null).sort((a, b) => b.entryT - a.entryT);
+  $("#j-needstop").hidden = !need.length;
+  $("#needstop-list").innerHTML = need.slice(0, 12).map(t => `<div class="orow" data-id="${esc(t.id)}">
+    <div><div><span class="side ${t.side}">${t.side === "long" ? "LONG" : "SHORT"}</span> <b>${esc(t.sym)}</b> <span class="muted">${new Date(t.entryT).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · ${esc(t.source || "manual")}</span></div>
+      <div class="meta mono">Entry ${fmtP(t.entry)} → exit ${fmtP(t.exit)}${t.pnlUsd != null ? ` · ${t.pnlUsd >= 0 ? "+" : "−"}$${Math.abs(t.pnlUsd).toFixed(2)}` : ""} · ${ago(t.exitT - t.entryT)}</div></div>
+    <div class="acts"><input type="number" step="any" inputmode="decimal" placeholder="Your stop" aria-label="Stop for ${esc(t.sym)}"><button class="btn primary" data-a="go">Analyze</button><button class="btn" data-a="edit">Edit</button></div></div>`).join("") + (need.length > 12 ? `<p class="muted" style="margin:8px 0 0;font-size:13px">${need.length - 12} more below in All trades.</p>` : "");
+  $("#needstop-list").querySelectorAll(".orow").forEach(row => {
+    const t = trades.find(x => x.id === row.dataset.id), inp = row.querySelector("input");
+    const go = async () => { const sl = n(inp.value); const d = t.side === "long" ? 1 : -1;
+      if (sl == null || d * (t.entry - sl) <= 0) { inp.focus(); toast(`Type a stop ${t.side === "long" ? "below" : "above"} the entry (${fmtP(t.entry)}).`); return; }
+      t.stop = sl; t.tp1 = t.tp1 ?? null; row.querySelector("[data-a=go]").textContent = "Analyzing…"; await saveTrade(t); openTrade(t.id); };
+    row.querySelector("[data-a=go]").onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); };
+    row.querySelector("[data-a=edit]").onclick = () => openForm(t);
+  });
+}
+
+/* ---------- trade detail ---------- */
+let cur = null;
+function openTrade(id) {
+  cur = trades.find(t => t.id === id); if (!cur) return show("journal");
+  show("trade"); $("#d-confirm").hidden = true;
+  const t = cur, an = t.an;
+  $("#d-title").innerHTML = `<span class="side ${t.side}">${t.side === "long" ? "LONG" : "SHORT"}</span> ${esc(t.sym)} · ${esc(t.tf)} · ${esc(t.setup)}${t.example ? '<span class="ex">EXAMPLE</span>' : ""}`;
+  const R = an?.out?.R ?? (t.stop != null ? (t.side === "long" ? 1 : -1) * (t.exit - t.entry) / Math.abs(t.entry - t.stop) : NaN);
+  const badge = isFinite(R) ? fmtR(R) : t.pnlUsd != null ? (t.pnlUsd >= 0 ? "+" : "−") + "$" + Math.abs(t.pnlUsd).toFixed(2) : "–";
+  const good = isFinite(R) ? R >= 0 : (t.pnlUsd || 0) >= 0;
+  $("#d-r").textContent = badge; $("#d-r").className = "rbadge mono " + (good ? "pos" : "neg");
+  $("#d-noan").hidden = !!an;
+  $("#d-noan").innerHTML = an ? "" : t.stop == null ? `Add the stop you planned to analyze this trade. <button class="btn" id="d-retry">Add stop</button>` : `This trade isn't analyzed yet: ${esc(t.anErr || "no candle data")} <button class="btn" id="d-retry">Try again</button>`;
+  if (!an) { $("#d-retry").onclick = t.stop == null ? () => openForm(t) : retry; }
+  document.querySelectorAll("#d-body > div:not(.two):not(.card)").forEach(el => el.hidden = !an);
+  $("#d-body").querySelectorAll(".card").forEach(el => { if (el.id !== "d-shotbox" && !el.contains($("#d-plan")) && !el.contains($("#d-notes"))) el.hidden = !an; });
+  $("#d-plan").textContent = t.plan || "Nothing written. Next time, note what you expected before you enter: it's what makes the review useful.";
+  $("#d-notes").textContent = t.notes || "Nothing written.";
+  $("#d-shotbox").hidden = !t.shot; if (t.shot) $("#d-shot").src = t.shot;
+  if (!an) return;
+  const o = an.out, x = an.ctx, d = t.side === "long" ? 1 : -1;
+  const p = primaryTag(t);
+  const tags = an.tags.slice();
+  if (t.override && !tags.some(g => g.id === t.override)) tags.unshift({ id: t.override, why: "You set this as the main reason." });
+  tags.sort((a, b) => (b.id === p) - (a.id === p));
+  $("#d-why").innerHTML = tags.map(g => `<div class="whyitem ${g.id === p ? (TAGS[g.id]?.cls === "win" ? "good" : "primary") : ""}"><b>${esc(TAGS[g.id]?.label || g.id)}${g.id === p ? " · main reason" : ""}</b><p>${esc(g.why)}</p></div>`).join("");
+  const opts = Object.entries(TAGS).filter(([k, v]) => (o.R > 0.1) === (v.cls === "win" || k === "exitedEarly" || k === "gaveBack"));
+  $("#d-override").innerHTML = `<option value="">Use the automatic reason</option>` + opts.map(([k, v]) => `<option value="${k}" ${t.override === k ? "selected" : ""}>${esc(v.label)}</option>`).join("");
+  $("#d-override").onchange = async e => { t.override = e.target.value || null; await DB.put(t); openTrade(t.id); };
+  const f = (k, v, cls = "") => `<div class="fact"><span>${k}</span><b class="${cls}">${v}</b></div>`;
+  const tf = TF_MS[t.tf], durTxt = o.bars * tf >= DAY ? (o.bars * tf / DAY).toFixed(1) + " days" : o.bars * tf >= 36e5 ? (o.bars * tf / 36e5).toFixed(1) + " h" : Math.round(o.bars * tf / 6e4) + " min";
+  $("#d-out").innerHTML = [
+    f("Result", fmtR(o.R), o.R >= 0 ? "pos" : "neg"), f("Best point (MFE)", fmtR(o.mfeR), "pos"), f("Worst point (MAE)", fmtR(-o.maeR), "neg"),
+    f("Time in trade", `${o.bars} bars · ${durTxt}`), f("TP1 reached in trade", o.hitTP1 ? "Yes" : "No"),
+    f("TP1 after you exited", o.aTP1 !== null ? `Yes, ${o.aTP1} bars later` : "No"),
+    f("Entry → stop → exit", `${fmtP(t.entry)} → ${fmtP(t.stop)} → ${fmtP(t.exit)}`),
+    ...(t.pnlUsd != null ? [f("P&L after fees", (t.pnlUsd >= 0 ? "+" : "−") + "$" + Math.abs(t.pnlUsd).toFixed(2), t.pnlUsd >= 0 ? "pos" : "neg")] : []),
+    f("Candles from", esc(t.src || "–") + (t.source ? ` · trade from ${esc(t.source)}` : ""))
+  ].join("");
+  if (t.anEnd && t.afterNeed && t.anEnd < t.afterNeed) $("#d-why").insertAdjacentHTML("beforeend", `<p class="muted" style="margin:0;font-size:13px">Some of what happened after your exit hasn't happened yet. The journal re-checks this trade automatically the next time you open it.</p>`);
+  const trendTxt = v => v > 0 ? "Up" : v < 0 ? "Down" : "Flat";
+  const against = v => v && v !== d;
+  $("#d-ctx").innerHTML = [
+    f("ATR at entry", fmtP(x.atr)), f("Stop distance", x.stopATR.toFixed(2) + " ATR", x.stopATR < 0.5 ? "neg" : ""),
+    f("Distance from swing", x.chase.toFixed(2) + " ATR", x.chase > 1 ? "neg" : ""), f("Volume vs normal", Math.round(x.volRatio * 100) + "%", x.volRatio < 0.6 ? "neg" : ""),
+    f(`${t.tf} trend (50 SMA)`, trendTxt(x.tfTrend), against(x.tfTrend) ? "neg" : ""), f("Daily trend (50 SMA)", trendTxt(x.htfTrend), against(x.htfTrend) ? "neg" : ""),
+    f("Session", x.session + (x.weekend ? " · weekend" : "")), f("Day", x.weekday),
+    f("Levels between entry and TP1", x.inWay.length ? x.inWay.map(L => `${L.name} ${fmtP(L.p)}`).join(", ") : "None", x.inWay.length ? "neg" : "")
+  ].join("");
+  initReplay();
+}
+async function retry() {
+  const t = cur; $("#d-noan").textContent = "Loading candles…";
+  autoTargets(t); await analyzeTrade(t); await DB.put(t); openTrade(t.id);
+}
+$("#d-back").onclick = () => show("journal");
+$("#d-edit").onclick = () => openForm(cur);
+$("#d-del").onclick = () => { $("#d-confirm").hidden = false; };
+$("#d-del-no").onclick = () => { $("#d-confirm").hidden = true; };
+$("#d-del-yes").onclick = async () => { await DB.del(cur.id); trades = trades.filter(t => t.id !== cur.id); show("journal"); };
+
+/* ---------- replay ---------- */
+let RP = null, timer = null;
+function initReplay() {
+  const t = cur, o = t.an.out, c = t.candles;
+  const from = Math.max(0, o.ei - 60), to = Math.min(c.length - 1, o.xi + Math.max(30, Math.min(120, (o.xi - o.ei) * 2)));
+  RP = { from, to, pos: Math.min(to, o.ei - 1), t };
+  drawReplay();
+}
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function drawReplay() {
+  if (!RP) return;
+  const cv = $("#cv"), box = cv.parentElement, dpr = window.devicePixelRatio || 1;
+  const W = box.clientWidth, H = box.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const t = RP.t, c = t.candles, o = t.an.out, x = t.an.ctx;
+  const vis = c.slice(RP.from, RP.to + 1);
+  const padR = 92, padT = 14, padB = 22, cw = W - padR - 8;
+  const lines = [{ p: t.entry, col: css("--accent"), lab: "Entry" }, { p: t.stop, col: css("--loss"), lab: "Stop" }, { p: o.tp1, col: css("--tp"), lab: "TP1" }];
+  if (o.tp2) lines.push({ p: o.tp2, col: css("--tp"), lab: "TP2" });
+  let lo = Math.min(...vis.map(k => k.l), ...lines.map(l => l.p)), hi = Math.max(...vis.map(k => k.h), ...lines.map(l => l.p));
+  const lv = x.levels.filter(L => L.p > lo - (hi - lo) * 0.15 && L.p < hi + (hi - lo) * 0.15);
+  lo = Math.min(lo, ...lv.map(L => L.p)); hi = Math.max(hi, ...lv.map(L => L.p));
+  const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  const y = p => padT + (hi - p) / (hi - lo) * (H - padT - padB), n = vis.length, bw = cw / n, X = i => 8 + (i - RP.from + 0.5) * bw;
+  // grid
+  g.strokeStyle = css("--grid"); g.lineWidth = 1; g.fillStyle = css("--muted"); g.font = "11px " + css("--mono"); g.textAlign = "left";
+  for (let k = 0; k <= 4; k++) { const p = lo + (hi - lo) * k / 4, yy = Math.round(y(p)) + 0.5; g.beginPath(); g.moveTo(8, yy); g.lineTo(W - padR, yy); g.stroke(); }
+  // after-exit shade
+  if (RP.pos > o.xi) { g.fillStyle = css("--sunk"); g.globalAlpha = 0.85; g.fillRect(X(o.xi) + bw / 2, padT, X(RP.pos) - X(o.xi), H - padT - padB); g.globalAlpha = 1; }
+  // htf levels
+  g.setLineDash([4, 4]);
+  for (const L of lv) { g.strokeStyle = css("--level"); g.beginPath(); g.moveTo(8, y(L.p)); g.lineTo(W - padR, y(L.p)); g.stroke(); }
+  g.setLineDash([]);
+  // trade lines (from entry onward)
+  for (const l of lines) { g.strokeStyle = l.col; g.lineWidth = 1.4; g.beginPath(); g.moveTo(X(o.ei) - bw / 2, y(l.p)); g.lineTo(W - padR, y(l.p)); g.stroke(); }
+  // candles
+  for (let i = RP.from; i <= Math.min(RP.pos, RP.to); i++) {
+    const k = c[i], up = k.c >= k.o, col = up ? css("--up") : css("--down"), xx = X(i);
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(xx, y(k.h)); g.lineTo(xx, y(k.l)); g.stroke();
+    const top = y(Math.max(k.o, k.c)), h = Math.max(1, Math.abs(y(k.o) - y(k.c)));
+    g.fillRect(xx - Math.max(1, bw * 0.35), top, Math.max(2, bw * 0.7), h);
+  }
+  // markers
+  const mark = (i, p, col, label, upArrow) => { const xx = X(i), yy = y(p); g.fillStyle = col; g.beginPath();
+    if (upArrow) { g.moveTo(xx, yy + 4); g.lineTo(xx - 6, yy + 14); g.lineTo(xx + 6, yy + 14); } else { g.moveTo(xx, yy - 4); g.lineTo(xx - 6, yy - 14); g.lineTo(xx + 6, yy - 14); }
+    g.fill(); g.font = "600 11px " + css("--body"); g.textAlign = "center"; g.fillText(label, xx, upArrow ? yy + 26 : yy - 18); };
+  const d = t.side === "long" ? 1 : -1;
+  if (RP.pos >= o.ei) mark(o.ei, t.entry, css("--accent"), "Entry", d > 0);
+  if (RP.pos >= o.xi) mark(o.xi, t.exit, o.R >= 0 ? css("--win") : css("--loss"), "Exit", d < 0);
+  // right labels
+  g.textAlign = "left"; g.font = "11px " + css("--mono");
+  const labs = [...lines.map(l => ({ p: l.p, col: l.col, txt: `${l.lab} ${fmtP(l.p)}` })), ...lv.map(L => ({ p: L.p, col: css("--level"), txt: shortLv(L.name) + " " + fmtP(L.p) }))].sort((a, b) => y(a.p) - y(b.p));
+  let last = -99; for (const L of labs) { let yy = Math.max(y(L.p), last + 13); last = yy; g.fillStyle = L.col; g.fillText(L.txt, W - padR + 4, yy + 4); }
+  // time axis
+  g.fillStyle = css("--muted"); g.textAlign = "center";
+  const step = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(cw / 110))));
+  for (let i = RP.from + Math.floor(step / 2); i <= RP.to; i += step) if (X(i) > 40 && X(i) < W - padR - 30) g.fillText(new Date(c[i].t).toLocaleString(undefined, TF_MS[t.tf] >= DAY ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", hour: "numeric" }), X(i), H - 6);
+  // readout
+  const k = c[Math.min(RP.pos, RP.to)], phase = RP.pos < o.ei ? "Before entry" : RP.pos <= o.xi ? "In trade" : "After exit";
+  const openR = RP.pos >= o.ei && RP.pos <= o.xi ? ` · open ${fmtR(d * (k.c - t.entry) / o.risk)}` : RP.pos > o.xi ? ` · result ${fmtR(o.R)} · price now ${fmtR(d * (k.c - t.entry) / o.risk)} from entry` : "";
+  $("#r-read").textContent = `${phase} · bar ${RP.pos - RP.from + 1}/${RP.to - RP.from + 1}${openR}`;
+}
+const shortLv = n => ({ "Yearly open": "YO", "Quarterly open": "QO", "Monthly open": "MO", "Weekly open": "WO", "Prev week high": "PWH", "Prev week low": "PWL", "Prev month high": "PMH", "Prev month low": "PML", "Prev day high": "PDH", "Prev day low": "PDL" }[n] || n);
+function stopReplay() { clearInterval(timer); timer = null; $("#r-play").textContent = "Play replay"; }
+function step(dv) { if (!RP) return; RP.pos = Math.max(RP.from, Math.min(RP.to, RP.pos + dv)); drawReplay(); if (RP.pos >= RP.to) stopReplay(); }
+$("#r-play").onclick = () => { if (timer) return stopReplay(); if (RP.pos >= RP.to) RP.pos = RP.from; $("#r-play").textContent = "Pause";
+  timer = setInterval(() => step(1), 400 / +$("#r-spd").value); };
+$("#r-spd").onchange = () => { if (timer) { stopReplay(); $("#r-play").click(); } };
+$("#r-back").onclick = () => { stopReplay(); step(-1); };
+$("#r-fwd").onclick = () => { stopReplay(); step(1); };
+$("#r-start").onclick = () => { stopReplay(); RP.pos = Math.max(RP.from, RP.t.an.out.ei - 1); drawReplay(); };
+$("#r-end").onclick = () => { stopReplay(); RP.pos = RP.to; drawReplay(); };
+document.addEventListener("keydown", e => { if ($("#v-trade").hidden || !RP || /input|select|textarea/i.test(e.target.tagName)) return;
+  if (e.key === "ArrowRight") { stopReplay(); step(1); } else if (e.key === "ArrowLeft") { stopReplay(); step(-1); } else if (e.key === " ") { e.preventDefault(); $("#r-play").click(); } });
+window.addEventListener("resize", () => drawReplay());
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => drawReplay());
+
+/* ---------- example trades (synthetic candles, clearly marked) ---------- */
+function synth(seed, n, start, ms, p0, path) {
+  let s = seed; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  const c = []; let p = p0;
+  for (let i = 0; i < n; i++) { const drift = path(i) * p, vol = p * 0.004;
+    const o = p, cl = Math.max(1, o + drift + (rnd() - 0.5) * vol * 2), h = Math.max(o, cl) + rnd() * vol, l = Math.min(o, cl) - rnd() * vol;
+    c.push({ t: start + i * ms, o, h, l, c: cl, v: 100 + rnd() * 80 + (Math.abs(drift) / p > 0.004 ? 260 : 0) }); p = cl; }
+  return c;
+}
+function exampleTrades() {
+  const H = 36e5, now = Math.floor(Date.now() / H) * H, mk = [];
+  const daily = (seed, endP) => { const start = Math.floor((now - 420 * DAY) / DAY) * DAY; const d = synth(seed, 420, start, DAY, endP * 1.35, i => i < 300 ? -0.0006 : -0.0012); return d; };
+  // 1) sweep & reclaim that worked
+  { const st = now - 30 * DAY, c = synth(7, 260, st, H, 61000, i => i < 110 ? -0.0016 : i < 118 ? -0.006 : i < 125 ? 0.004 : i < 170 ? 0.0012 : -0.0002);
+    const ei = 122, k = c[ei]; mk.push({ sym: "BTC", tf: "1H", side: "long", setup: "Sweep & reclaim", ei, xi: 168, c, entry: k.c, stop: Math.min(...c.slice(112, 123).map(x => x.l)) * 0.997,
+      plan: "Sweep of the prior low, reclaim on volume, target the weekly open.", notes: "Waited for the 5m reclaim. Took half at TP1.", verdict: "GO", conf: "High", tp1m: 1.5, tp2m: 3, exitAt: "tp1", d: daily(11, k.c) }); }
+  // 2) stopped out, then hit target
+  { const st = now - 20 * DAY, c = synth(21, 260, st, H, 3200, i => i < 100 ? -0.001 : i < 106 ? -0.004 : i < 112 ? -0.0035 : i < 170 ? 0.0032 : 0);
+    const ei = 104, k = c[ei]; mk.push({ sym: "ETH", tf: "1H", side: "long", setup: "Panic + OBV", ei, xi: 111, c, entry: k.c, stop: k.l * 0.997,
+      plan: "Panic candle into support, expected a bounce to the monthly open.", notes: "Entered on the panic close without waiting for OBV. Stopped on the next wick.", verdict: "WAIT", conf: "Medium", tp1m: 1.5, tp2m: 3, exitAt: "stop", d: daily(5, k.c) }); }
+  // 3) short that gave back a winner
+  { const st = now - 10 * DAY, c = synth(33, 240, st, H, 150, i => i < 90 ? 0.0014 : i < 96 ? 0.003 : i < 120 ? -0.0025 : i < 150 ? 0.0028 : 0);
+    const ei = 97, k = c[ei]; mk.push({ sym: "SOL", tf: "1H", side: "short", setup: "Failed breakout", ei, xi: 146, c, entry: k.c, stop: Math.max(...c.slice(90, 98).map(x => x.h)) * 1.003,
+      plan: "Upthrust above the range high, short back to the range low.", notes: "Was up nicely, didn't take profit, closed near entry.", verdict: "GO", conf: "Medium", tp1m: 2.2, tp2m: 3.5, exitAt: "close", d: daily(9, k.c) }); }
+  return mk.map((m, j) => {
+    const dir = m.side === "long" ? 1 : -1, risk = Math.abs(m.entry - m.stop);
+    const tp1 = m.entry + dir * risk * m.tp1m, tp2 = m.entry + dir * risk * m.tp2m;
+    let xi = m.xi;
+    const adv = k => dir > 0 ? k.l <= m.stop : k.h >= m.stop;
+    if (m.exitAt === "stop") { for (let i = m.ei + 1; i < m.c.length; i++) if (adv(m.c[i])) { xi = i; break; } }
+    if (m.exitAt === "close") { let best = m.ei; for (let i = m.ei + 1; i < m.c.length; i++) { if (adv(m.c[i])) { xi = i; break; }
+        if (dir * (m.c[i].c - m.c[best].c) > 0) best = i; if (i > best + 3 && dir * (m.c[i].c - m.entry) <= risk * 0.1) { xi = i; break; } } }
+    if (m.exitAt === "tp1") { for (let i = m.ei + 1; i < m.c.length; i++) if (dir * ((dir > 0 ? m.c[i].h : m.c[i].l) - tp1) >= 0) { xi = i; break; } }
+    m.xi = xi;
+    const exit = m.exitAt === "tp1" ? tp1 : m.exitAt === "stop" ? m.stop : m.c[xi].c;
+    const t = { id: "ex" + j + Date.now().toString(36), example: true, status: "closed", src: "example data", sym: m.sym, tf: m.tf, side: m.side, setup: m.setup, entryT: m.c[m.ei].t, exitT: m.c[m.xi].t,
+      entry: +m.entry.toFixed(2), stop: +m.stop.toFixed(2), tp1: +tp1.toFixed(2), tp2: +tp2.toFixed(2), exit: +exit.toFixed(2), plan: m.plan, notes: m.notes, verdict: m.verdict, conf: m.conf, candles: m.c, daily: m.d };
+    t.an = analyze(t); if (t.an?.error) { t.anErr = t.an.error; t.an = null; }
+    return t;
+  });
+}
+
+/* ---------- turning fills into trades (shared by Hyperliquid and CSV) ---------- */
+// fills: [{coin, t, px, sz (signed: + buy, − sell), fee, pnl, startPos?}] in any order
+function fillsToTrades(fills, source) {
+  fills = fills.filter(f => f.coin && isFinite(f.px) && f.px > 0 && isFinite(f.sz) && f.sz !== 0).sort((a, b) => a.t - b.t);
+  const out = [], book = new Map(), eps = 1e-9;
+  const finish = (coin, tr) => {
+    const vw = a => a.reduce((s, x) => s + x.px * x.sz, 0) / a.reduce((s, x) => s + x.sz, 0);
+    if (!tr.opens.length || !tr.closes.length) return;
+    out.push({ coin, side: tr.side, entryT: tr.opens[0].t, exitT: tr.closes[tr.closes.length - 1].t, entry: vw(tr.opens), exit: vw(tr.closes),
+      size: tr.opens.reduce((s, x) => s + x.sz, 0), pnlUsd: tr.pnl - tr.fee, fills: tr.n, source });
+  };
+  for (const f of fills) {
+    let st = book.get(f.coin) || { pos: 0, tr: null, skip: false };
+    if (f.startPos != null && Math.abs(st.pos - f.startPos) > Math.max(eps, Math.abs(f.startPos) * 1e-6)) {
+      // position existed before our window (or history gap): ignore until it goes flat
+      st = { pos: f.startPos, tr: null, skip: f.startPos !== 0 };
+    }
+    let rem = f.sz, booked = false;
+    while (Math.abs(rem) > eps) {
+      if (Math.abs(st.pos) <= eps) {           // flat → open a new trade
+        st.skip = false; st.tr = { side: rem > 0 ? "long" : "short", opens: [], closes: [], fee: 0, pnl: 0, n: 0 };
+        st.tr.opens.push({ px: f.px, sz: Math.abs(rem), t: f.t }); st.pos = rem; rem = 0;
+      } else if (Math.sign(rem) === Math.sign(st.pos)) {   // adding
+        if (st.tr && !st.skip) st.tr.opens.push({ px: f.px, sz: Math.abs(rem), t: f.t }); st.pos += rem; rem = 0;
+      } else {                                  // reducing / closing / flipping
+        const q = Math.min(Math.abs(rem), Math.abs(st.pos));
+        if (st.tr && !st.skip) st.tr.closes.push({ px: f.px, sz: q, t: f.t });
+        st.pos += Math.sign(rem) * q; rem -= Math.sign(rem) * q;
+        if (Math.abs(st.pos) <= eps) { st.pos = 0; if (st.tr && !st.skip) { st.tr.fee += f.fee || 0; st.tr.pnl += f.pnl || 0; st.tr.n++; finish(f.coin, st.tr); } booked = true; st.tr = null; st.skip = false; continue; }
+      }
+    }
+    if (st.tr && !st.skip && !booked) { st.tr.fee += f.fee || 0; st.tr.pnl += f.pnl || 0; st.tr.n++; }
+    book.set(f.coin, st);
+  }
+  const open = [...book.entries()].filter(([, st]) => st.tr && !st.skip && Math.abs(st.pos) > eps).map(([coin, st]) => ({ coin, ...st.tr }));
+  return { closed: out, open };
+}
+function pickTf(ms) { return ms < 3 * 36e5 ? "5m" : ms < 12 * 36e5 ? "15m" : ms < 3 * DAY ? "1H" : ms < 15 * DAY ? "4H" : "1D"; }
+function asJournal(x, key) {
+  const vw = a => a.reduce((s, y) => s + y.px * y.sz, 0) / a.reduce((s, y) => s + y.sz, 0);
+  return { id: "t" + Math.random().toString(36).slice(2, 9) + Date.now().toString(36), key, sym: x.coin, side: x.side, setup: "Other", tf: pickTf((x.exitT || Date.now()) - x.entryT),
+    entryT: x.entryT, exitT: x.exitT ?? null, entry: +(x.entry ?? vw(x.opens)).toPrecision(8), exit: x.exit != null ? +x.exit.toPrecision(8) : null,
+    stop: null, tp1: null, tp2: null, size: x.size, pnlUsd: x.pnlUsd ?? null, source: x.source, status: x.exitT ? "closed" : "open", plan: "", notes: "", example: false };
+}
+
+/* ---------- Hyperliquid import ---------- */
+$("#hl-addr").value = prefs.hlAddr || "";
+$("#hl-go").onclick = async () => {
+  const addr = $("#hl-addr").value.trim(), prog = $("#hl-prog");
+  const say = (m, err) => { prog.hidden = false; prog.textContent = m; prog.className = "prog" + (err ? " status err" : ""); };
+  if (!/^0x[0-9a-fA-F]{40}$/.test(addr)) return say("That doesn't look like a wallet address. It should start with 0x and be 42 characters long.", true);
+  savePrefs({ hlAddr: addr });
+  const since = Date.now() - +$("#hl-since").value * DAY;
+  $("#hl-go").disabled = true;
+  try {
+    say("Loading your fills from Hyperliquid…");
+    const fills = []; let end = Date.now();
+    for (let page = 0; page < 6; page++) {
+      const a = await hlPost({ type: "userFillsByTime", user: addr, startTime: since, endTime: end, aggregateByTime: true });
+      if (!Array.isArray(a) || !a.length) break;
+      fills.push(...a);
+      const oldest = Math.min(...a.map(f => f.time));
+      if (a.length < 2000 || oldest <= since) break;
+      end = oldest - 1; say(`Loaded ${fills.length} fills…`);
+    }
+    const perp = fills.filter(f => !String(f.coin).startsWith("@"));
+    if (!perp.length) { say("No perp fills found for that address in this period. Check the address, or pick a longer period."); return; }
+    say(`Found ${perp.length} fills. Matching your stop orders…`);
+    let orders = [];
+    try { orders = await hlPost({ type: "historicalOrders", user: addr }); } catch (e) { orders = []; }
+    const mapped = perp.map(f => ({ coin: f.coin, t: f.time, px: +f.px, sz: (f.side === "B" ? 1 : -1) * +f.sz, fee: +f.fee || 0, pnl: +f.closedPnl || 0, startPos: f.startPosition != null ? +f.startPosition : null }));
+    const { closed, open } = fillsToTrades(mapped, "Hyperliquid");
+    let added = 0, withStop = 0, dup = 0;
+    const keys = new Set(trades.map(t => t.key).filter(Boolean));
+    const newOnes = [];
+    for (const x of [...closed, ...open]) {
+      const key = `hl:${addr.toLowerCase()}:${x.coin}:${x.entryT}`;
+      if (keys.has(key)) { dup++; continue; }
+      const t = asJournal(x, key);
+      const sl = matchOrders(orders, t);
+      if (sl.stop != null) { t.stop = sl.stop; withStop++; }
+      if (sl.tp != null) t.tp1 = sl.tp;
+      if (t.status === "open" && t.stop == null) t.stop = null;
+      newOnes.push(t); keys.add(key); added++;
+    }
+    for (const t of newOnes) { await DB.put(t); trades.push(t); }
+    const toAnalyze = newOnes.filter(t => t.status === "closed" && t.stop != null).slice(0, 15);
+    let i = 0;
+    for (const t of toAnalyze) { i++; say(`Imported ${added} trades. Analyzing ${i} of ${toAnalyze.length}…`); autoTargets(t); await analyzeTrade(t); await DB.put(t); await new Promise(z => setTimeout(z, 250)); }
+    const needStop = newOnes.filter(t => t.status === "closed" && t.stop == null).length, openN = newOnes.filter(t => t.status === "open").length;
+    say(`Imported ${added} trade${added === 1 ? "" : "s"}${dup ? ` (${dup} already in your journal)` : ""}. ${withStop} had a stop order attached and ${toAnalyze.length ? "were analyzed" : "are ready"}.${needStop ? ` ${needStop} need the stop you planned before they can be analyzed: they're at the top of your journal.` : ""}${openN ? ` ${openN} still open.` : ""}`);
+    renderQueues();
+  } catch (e) { say(e.message, true); }
+  finally { $("#hl-go").disabled = false; }
+};
+// initial stop = earliest reduce-only trigger order on the losing side placed while the trade was open
+function matchOrders(orders, t) {
+  if (!Array.isArray(orders)) return {};
+  const d = t.side === "long" ? 1 : -1, closeSide = t.side === "long" ? "A" : "B", end = t.exitT || Date.now();
+  const cand = orders.map(o => o.order || o).filter(o => o && o.coin === t.sym && o.side === closeSide && (o.isTrigger || /stop|take/i.test(o.orderType || "")) && o.timestamp >= t.entryT - 5 * 6e4 && o.timestamp <= end)
+    .map(o => ({ px: +o.triggerPx || +o.limitPx, t: o.timestamp })).filter(o => o.px > 0).sort((a, b) => a.t - b.t);
+  const stop = cand.find(o => d * (t.entry - o.px) > 0), tp = cand.find(o => d * (o.px - t.entry) > 0);
+  return { stop: stop ? stop.px : null, tp: tp ? tp.px : null };
+}
+
+/* ---------- Lighter import (public endpoints: account lookup by wallet, trades by account) ---------- */
+const LIGHTER = "https://mainnet.zklighter.elliot.ai/api/v1";
+async function lgGet(path) {
+  let r;
+  try { r = await fetch(LIGHTER + path); }
+  catch (e) { throw new Error("Couldn't reach Lighter from this page (it may block browser requests). Use the CSV export below instead."); }
+  if (r.status === 401 || r.status === 403) throw new Error("Lighter now requires a signed token to read trade history. Use the CSV export below instead.");
+  if (r.status === 429) throw new Error("Lighter is rate-limiting requests. Wait a minute and try again.");
+  if (!r.ok) throw new Error(`Lighter returned an error (${r.status}).`);
+  return r.json();
+}
+$("#lg-addr").value = prefs.lgAddr || prefs.hlAddr || "";
+$("#lg-go").onclick = async () => {
+  const addr = $("#lg-addr").value.trim(), prog = $("#lg-prog");
+  const say = (m, err) => { prog.hidden = false; prog.textContent = m; prog.className = "prog" + (err ? " status err" : ""); };
+  if (!/^0x[0-9a-fA-F]{40}$/.test(addr)) return say("That doesn't look like a wallet address. It should start with 0x and be 42 characters long.", true);
+  savePrefs({ lgAddr: addr });
+  const since = Date.now() - +$("#lg-since").value * DAY;
+  $("#lg-go").disabled = true;
+  try {
+    say("Finding your Lighter account…");
+    const acc = await lgGet(`/accountsByL1Address?l1_address=${addr}`);
+    const subs = (acc.sub_accounts || acc.accounts || []).map(a => a.account_index ?? a.index).filter(v => v != null && v >= 0);
+    if (!subs.length) { say("No Lighter account found for that wallet address."); return; }
+    say("Loading market names…");
+    const ob = await lgGet("/orderBooks").catch(() => ({}));
+    const sym = new Map(((ob && (ob.order_books || ob.order_book_details)) || []).map(m => [m.market_id, String(m.symbol || "").toUpperCase()]));
+    const fills = [];
+    for (const idx of subs) {
+      let cursor = "", pages = 0;
+      while (pages++ < 30) {
+        const res = await lgGet(`/trades?account_index=${idx}&sort_by=timestamp&sort_dir=desc&limit=100&type=all${cursor ? "&cursor=" + encodeURIComponent(cursor) : ""}`);
+        const list = res.trades || [];
+        let older = false;
+        for (const tr of list) {
+          const tms = +tr.timestamp < 1e12 ? +tr.timestamp * 1000 : +tr.timestamp;
+          if (tms < since) { older = true; continue; }
+          const isBid = +tr.bid_account_id === +idx, isAsk = +tr.ask_account_id === +idx;
+          if (!isBid && !isAsk) continue;
+          const coin = (sym.get(tr.market_id) || `MARKET${tr.market_id}`).replace(/[-_/]?(PERP|USDC?|USDT|USD)$/, "");
+          fills.push({ coin, t: tms, px: +tr.price, sz: (isBid ? 1 : -1) * +tr.size, fee: 0, pnl: +(isBid ? tr.bid_account_pnl : tr.ask_account_pnl) || 0, startPos: null });
+        }
+        say(`Loaded ${fills.length} fills…`);
+        if (older || !res.next_cursor || !list.length) break;
+        cursor = res.next_cursor;
+        await new Promise(z => setTimeout(z, 200));
+      }
+    }
+    if (!fills.length) { say("No trades found on Lighter for that address in this period."); return; }
+    const { closed, open } = fillsToTrades(fills, "Lighter");
+    const keys = new Set(trades.map(t => t.key).filter(Boolean)); let added = 0, dup = 0;
+    for (const x of [...closed, ...open]) {
+      const key = `lg:${addr.toLowerCase()}:${x.coin}:${x.entryT}`;
+      if (keys.has(key)) { dup++; continue; }
+      const t = asJournal(x, key); await DB.put(t); trades.push(t); keys.add(key); added++;
+    }
+    say(`Imported ${added} trade${added === 1 ? "" : "s"} from ${fills.length} fills${dup ? ` (${dup} already in your journal)` : ""}. Add the stop you planned to each one from the top of your journal to analyze them.`);
+    renderQueues();
+  } catch (e) { say(e.message, true); }
+  finally { $("#lg-go").disabled = false; }
+};
+
+/* ---------- CSV import (Lighter and others) ---------- */
+function parseCSV(text) {
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (ch === '"') q = false; else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ",") { row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cell); if (row.some(c => c.trim() !== "")) rows.push(row); row = []; cell = ""; }
+    else cell += ch;
+  }
+  row.push(cell); if (row.some(c => c.trim() !== "")) rows.push(row);
+  return rows;
+}
+function findCol(h, res, avoid) { return h.findIndex(x => res.some(r => r.test(x)) && !(avoid && avoid.test(x))); }
+$("#csv-file").onchange = async e => {
+  const f = e.target.files[0], prog = $("#csv-prog"); if (!f) return;
+  const say = (m, err) => { prog.hidden = false; prog.innerHTML = m; prog.className = "prog" + (err ? " status err" : ""); };
+  try {
+    const rows = parseCSV(await f.text()); if (rows.length < 2) throw new Error("The file has no trade rows.");
+    const h = rows[0].map(x => x.trim().toLowerCase());
+    const c = { time: findCol(h, [/^time/, /date/, /timestamp/, /created/]), coin: findCol(h, [/market/, /symbol/, /coin/, /pair/, /asset/, /instrument/, /ticker/]),
+      side: findCol(h, [/^side/, /direction/, /^dir/, /^type/, /action/]), px: findCol(h, [/price/, /^px/], /trigger|mark|liq|usd value/), sz: findCol(h, [/size/, /amount/, /qty/, /quantity/, /^sz/], /usd|value|notional/),
+      fee: findCol(h, [/fee/]), pnl: findCol(h, [/pnl/, /realized/, /profit/]) };
+    const miss = Object.entries({ time: "time", coin: "market", side: "side", px: "price", sz: "size" }).filter(([k]) => c[k] < 0).map(([, v]) => v);
+    if (miss.length) throw new Error(`Couldn't find the ${miss.join(", ")} column${miss.length > 1 ? "s" : ""}. Columns in your file: ${rows[0].join(", ")}. Send me this list and I'll add your exchange's format.`);
+    const fills = rows.slice(1).map(r => {
+      const sideTxt = (r[c.side] || "").toLowerCase(), tRaw = (r[c.time] || "").trim();
+      const tNum = Number(tRaw), t = isFinite(tNum) && tRaw !== "" ? (tNum < 1e12 ? tNum * 1000 : tNum) : Date.parse(tRaw);
+      let sign = /close long|sell|short|ask|^s$/.test(sideTxt) ? -1 : /close short|buy|long|bid|^b$/.test(sideTxt) ? 1 : 0;
+      if (/close short/.test(sideTxt)) sign = 1; if (/close long/.test(sideTxt)) sign = -1;
+      const coin = String(r[c.coin] || "").toUpperCase().replace(/\s+/g, "").replace(/[-_/]?(PERP|USDC|USDT|USD)$/, "").replace(/[-_/]$/, "");
+      return { coin, t, px: n(r[c.px]), sz: sign * Math.abs(n(r[c.sz]) || 0), fee: c.fee >= 0 ? Math.abs(n(r[c.fee]) || 0) : 0, pnl: c.pnl >= 0 ? n(r[c.pnl]) || 0 : 0 };
+    }).filter(x => x.coin && isFinite(x.t) && x.px && x.sz);
+    if (!fills.length) throw new Error("Found the columns, but no rows had a usable time, side, price and size.");
+    const { closed, open } = fillsToTrades(fills, "CSV");
+    const keys = new Set(trades.map(t => t.key).filter(Boolean)); let added = 0, dup = 0;
+    for (const x of [...closed, ...open]) { const key = `csv:${x.coin}:${x.entryT}:${x.side}`; if (keys.has(key)) { dup++; continue; }
+      const t = asJournal(x, key); await DB.put(t); trades.push(t); keys.add(key); added++; }
+    say(`Imported ${added} trade${added === 1 ? "" : "s"} from ${fills.length} fills${dup ? ` (${dup} already in your journal)` : ""}. Add the stop you planned to each one from the top of your journal to analyze them.`);
+    renderQueues();
+  } catch (err) { say(esc(err.message), true); }
+  e.target.value = "";
+};
+
+/* ---------- backup ---------- */
+$("#btn-export").onclick = () => {
+  const blob = new Blob([JSON.stringify({ app: "edgelens-journal", v: 2, exported: new Date().toISOString(), trades }, null, 1)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `edgelens-journal-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$("#imp").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const j = JSON.parse(await f.text()); const list = Array.isArray(j) ? j : j.trades; if (!Array.isArray(list)) throw 0;
+    for (const t of list) { if (t && t.id) { if (t.candles && !t.an && t.stop != null) { t.an = analyze(t); if (t.an?.error) t.an = null; } await DB.put(t); } }
+    trades = await DB.all(); show("journal"); toast(`Restored ${list.length} trades.`);
+  } catch (err) { toast("That file isn't an EdgeLens Journal backup."); }
+  e.target.value = "";
+};
+
+/* ---------- background: refresh after-exit data for recently closed trades ---------- */
+async function refreshPending() {
+  const due = trades.filter(t => t.status !== "open" && t.stop != null && t.an && t.afterNeed && t.anEnd < t.afterNeed && Date.now() > t.anEnd + 3 * TF_MS[t.tf]).slice(0, 6);
+  for (const t of due) { await analyzeTrade(t); await DB.put(t); await new Promise(z => setTimeout(z, 300)); }
+  if (due.length && !$("#v-journal").hidden) renderJournal();
+}
+
+/* ---------- boot ---------- */
+$("#nav-journal").onclick = () => show("journal");
+$("#nav-new").onclick = () => openForm(null);
+$("#nav-import").onclick = () => show("import");
+$("#e-new").onclick = () => openForm(null);
+$("#e-imp").onclick = () => show("import");
+$("#h-new").onclick = () => openForm(null);
+$("#e-ex").onclick = async () => { const ex = exampleTrades(); for (const t of ex) await DB.put(t); trades = await DB.all(); show("journal"); };
+document.addEventListener("keydown", e => { if (e.key === "/" && !$("#v-journal").hidden && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") { e.preventDefault(); $("#q").focus(); } });
+setInterval(() => { if (!$("#v-journal").hidden && trades.some(t => t.status === "open")) document.querySelectorAll("#open-list .meta").forEach((m, i) => {
+  const open = trades.filter(t => t.status === "open").sort((a, b) => b.entryT - a.entryT)[i]; if (open) m.textContent = m.textContent.replace(/open .*$/, "open " + ago(Date.now() - open.entryT)); }); }, 60000);
+(async () => {
+  try { await DB.open(); trades = await DB.all(); }
+  catch (e) { trades = []; toast("Your browser blocked local storage, so trades won't be saved. Try another browser or turn off private mode."); }
+  trades.forEach(t => { if (!t.status) t.status = "closed"; });
+  show("journal");
+  if (!trades.length) setTimeout(() => $("#q").focus(), 100);
+  refreshPending();
+})();
+</script>
+
+</body>
+</html>
